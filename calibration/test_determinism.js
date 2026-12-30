@@ -1,64 +1,76 @@
 /**
- * Determinism, Deep-Clone Forking & Invariant Verification Suite
+ * Determinism, Desire-Path, Zero-Grid Architecture & Deep-Clone Forking Test Suite
  */
 
 import assert from 'node:assert/strict';
-import { World } from '../sim/engine.js';
-import { TICKS_PER_YEAR } from '../sim/agents.js';
+import { World, TICKS_PER_YEAR } from '../sim/index.js';
 
 function testDeterminismAndDeepClone() {
-  console.log('[Test 1] Seed determinism & instant deep-clone fork equivalence...');
+  console.log('[Test 1] Seed determinism, deep-clone equivalence & JSON round-trip...');
   const w1 = new World(2026).init();
   const w2 = new World(2026).init();
 
+  w1.step(TICKS_PER_YEAR * 25);
+  w2.step(TICKS_PER_YEAR * 25);
+
+  assert.deepEqual(w1.computeMetrics(), w2.computeMetrics(), 'Identical seeds must match identically');
+
+  const clone = w1.clone('Clone');
   w1.step(TICKS_PER_YEAR * 15);
-  w2.step(TICKS_PER_YEAR * 15);
+  clone.step(TICKS_PER_YEAR * 15);
+  assert.deepEqual(w1.computeMetrics(), clone.computeMetrics(), 'Cloned universe with identical params must stay identical');
 
-  const m1 = w1.computeMetrics();
-  const m2 = w2.computeMetrics();
-  assert.deepEqual(m1, m2, 'Two worlds with identical seed must produce identical metrics');
-  assert.equal(w1.agents.length, w2.agents.length, 'Agent array length must match identically');
-  assert.equal(w1.dynasties.people.size, w2.dynasties.people.size, 'Genealogical tree size must match');
+  const restored = World.deserialize(JSON.parse(JSON.stringify(w1.serialize())));
+  assert.deepEqual(w1.computeMetrics(), restored.computeMetrics(), 'JSON serialization round-trip must be exact');
+  console.log('  PASS: Determinism & deep-clone verified at Year', w1.year);
+}
 
-  // Fork w1 via clone() at Year 15 -> both stepped identically must stay bit-for-bit identical
-  const cloneA = w1.clone('Clone A');
-  w1.step(TICKS_PER_YEAR * 10);
-  cloneA.step(TICKS_PER_YEAR * 10);
-  assert.deepEqual(w1.computeMetrics(), cloneA.computeMetrics(), 'Cloned world with same params must evolve identically');
+function testDesirePathsAndOrganicArchitecture() {
+  console.log('[Test 2] Desire-path road erosion, zero-grid angles & ruin cycles...');
+  const w = new World(4242, { taxPolicy: 'georgist' }).init();
+  w.step(TICKS_PER_YEAR * 65);
 
-  // Fork again and mutate Universe B (sea level +4m) -> must diverge without mutating Universe A!
-  const beforeA = w1.computeMetrics();
-  const universeB = w1.clone('Universe B (+4m Sea)');
-  universeB.params.seaLevelOffset = 4.0;
-  universeB.params.floodAmplitude = 1.6;
+  const m = w.computeMetrics();
+  assert.ok(m.roadMileage > 3.0, `Expected emergent road mileage > 3, got ${m.roadMileage}`);
+  assert.ok(m.active > 25, `Expected > 25 active organic buildings, got ${m.active}`);
 
-  w1.step(TICKS_PER_YEAR * 20);
-  universeB.step(TICKS_PER_YEAR * 20);
+  // Verify road tiers emerged organically (not all 0)
+  let maxTier = 0;
+  for (let i = 0; i < w.roads.roadTier.length; i++) {
+    if (w.roads.roadTier[i] > maxTier) maxTier = w.roads.roadTier[i];
+  }
+  assert.ok(maxTier >= 3, `Expected road tiers to upgrade to at least Gravel (3), got ${maxTier}`);
 
-  const afterA = w1.computeMetrics();
-  const afterB = universeB.computeMetrics();
-  assert.notDeepEqual(afterA, afterB, 'Counterfactual universe must diverge from baseline');
-  assert.ok(Number.isFinite(afterA.population) && afterA.population > 10, 'Baseline population remained viable');
-  assert.ok(Number.isFinite(afterB.population) && afterB.population > 10, 'Counterfactual population remained viable');
-  assert.ok(afterB.meanElevation >= afterA.meanElevation - 0.5, 'Higher sea level should push or keep population uphill');
+  // Verify zero-grid continuous angles (buildings are NOT snapped to 0/90/180 degrees)
+  const nonOrthogonal = w.buildings.list.filter((b) => {
+    const deg = ((b.angle * 180) / Math.PI + 360) % 90;
+    return deg > 4 && deg < 86;
+  });
+  assert.ok(
+    nonOrthogonal.length > w.buildings.list.length * 0.5,
+    `Expected organic non-grid orientations, got ${nonOrthogonal.length}/${w.buildings.list.length}`
+  );
 
-  // Verify serialization round-trip
-  const json = JSON.stringify(w1.serialize());
-  const restored = World.deserialize(JSON.parse(json));
-  assert.deepEqual(w1.computeMetrics(), restored.computeMetrics(), 'JSON round-trip must preserve world state');
+  // Fork and flood Universe B (+4.2m sea rise) -> verify sunken ruins & uphill shift
+  const wB = w.clone('Universe B (+4.2m Sea)');
+  wB.params.seaLevelOffset = 4.2;
+  wB.params.floodAmplitude = 1.8;
+
+  w.step(TICKS_PER_YEAR * 40);
+  wB.step(TICKS_PER_YEAR * 40);
+
+  const mA = w.computeMetrics();
+  const mB = wB.computeMetrics();
+  assert.ok(mB.meanElevation > mA.meanElevation + 0.5, `Expected uphill shift in Sea Rise: A=${mA.meanElevation}, B=${mB.meanElevation}`);
+  assert.ok(mB.sunken > 0 || mB.ruins > mA.ruins, `Expected flood ruins in Universe B: sunken=${mB.sunken}, ruinsA=${mA.ruins}, ruinsB=${mB.ruins}`);
 
   console.log('  PASS:', {
-    year: afterA.year,
-    baselinePop: afterA.population,
-    baselineElev: afterA.meanElevation,
-    seaRisePop: afterB.population,
-    seaRiseElev: afterB.meanElevation,
-    dynastiesAlive: afterA.livingDynasties,
-    totalPeopleRecorded: w1.dynasties.people.size,
-    gravestones: w1.dynasties.gravestones.length,
-    beforeForkPop: beforeA.population,
+    maxRoadTier: maxTier,
+    baseline: { pop: mA.population, elev: mA.meanElevation, roads: mA.roadMileage, active: mA.active, bridges: mA.bridges, piers: mA.piers },
+    seaRise: { pop: mB.population, elev: mB.meanElevation, sunken: mB.sunken, seawalls: mB.seawalls, ruins: mB.ruins },
   });
 }
 
 testDeterminismAndDeepClone();
-console.log('All Milestone A tests passed!');
+testDesirePathsAndOrganicArchitecture();
+console.log('All Milestone B tests passed!');
