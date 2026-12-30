@@ -1,0 +1,20 @@
+{
+  "name": "organic-polis",
+  "version": "1.0.0",
+  "description": "Autonomous zero-grid desire-path living city terrarium with multi-century dynasty tracking and split-screen parallel universe timeline forking",
+  "type": "module",
+  "scripts": {
+    "test": "node calibration/test_determinism.js",
+    "calibrate": "node calibration/run_calibration.js",
+    "build": "node scripts/build_bundle.mjs"
+  },
+  "keywords": [
+    "urban-simulation",
+    "desire-paths",
+    "emergent-urbanism",
+    "agent-based-model",
+    "genealogy",
+    "terrarium"
+  ],
+  "license": "MIT"
+}
