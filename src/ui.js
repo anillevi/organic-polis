@@ -1,0 +1,729 @@
+/**
+ * Organic Polis — Interactive God-Box UI, Split-Screen Parallel Universe Controller,
+ * Dynasty Dossier (Generational Family Tree + Wealth Arc + Cross-Universe Comparison),
+ * Live Divergence HUD Sparklines, and Dual-Timeline Historical Chronicle.
+ */
+
+import { AB_EXPERIMENTS, VOCATION_LABELS, BUILDING_SPECS, TICKS_PER_YEAR } from '../sim/index.js';
+import { LENS_OPTIONS } from './renderer.js';
+
+const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+
+export function syncSliderCSS(input) {
+  input.style.setProperty('--attr-min', input.min || 0);
+  input.style.setProperty('--attr-max', input.max || 100);
+  input.style.setProperty('--control-value', input.value);
+}
+
+export function buildAppShell(rootEl) {
+  rootEl.innerHTML = `
+    <header class="topbar">
+      <div class="brand">
+        <h1>Organic Polis</h1>
+        <span class="brand-subtitle">Zero-Grid Living City Terrarium</span>
+      </div>
+
+      <div class="topbar-group">
+        <div class="clock-pill" id="clock-pill">
+          <span class="clock-year" id="clock-year">Year 0.0</span>
+          <span class="clock-season" id="clock-season">Spring</span>
+        </div>
+
+        <button class="btn" id="btn-play" title="Play or Pause simulation">Pause</button>
+
+        <div class="segmented" id="speed-group" role="group" aria-label="Simulation speed">
+          <button data-speed="1" class="active">1x</button>
+          <button data-speed="5">5x</button>
+          <button data-speed="15">15x</button>
+          <button data-speed="50">50x</button>
+        </div>
+
+        <button class="btn btn-fork" id="btn-fork">Fork Parallel Timeline (Split-Screen)</button>
+        <button class="btn" id="btn-cam-lock" style="display:none;" title="Sync pan, orbit & zoom between Universe A and Universe B">Camera Lock: ON</button>
+        <button class="btn" id="btn-new-seed" title="Generate a fresh procedural watershed valley">New Valley</button>
+        <button class="btn" id="btn-toggle-sidebar" title="Toggle Control Deck">Controls</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="side-panel" id="side-panel">
+        <div class="panel-tabs" role="tablist">
+          <button class="panel-tab active" data-tab="controls" role="tab" aria-selected="true">Variables</button>
+          <button class="panel-tab" data-tab="dynasties" role="tab" aria-selected="false">Dynasties</button>
+          <button class="panel-tab" data-tab="chronicle" role="tab" aria-selected="false">Chronicle</button>
+        </div>
+        <div class="panel-body scroller" id="panel-body"></div>
+      </aside>
+
+      <main class="viewports" id="viewports">
+        <section class="viewport-pane" id="pane-a">
+          <canvas id="canvas-a" aria-label="Universe A living city canvas"></canvas>
+          <div class="universe-badge" id="badge-a">
+            <span class="universe-dot a"></span>
+            <span class="universe-title" id="title-a">Universe A</span>
+            <span class="universe-meta" id="meta-a">Pop 32 · 16 Dynasties</span>
+          </div>
+        </section>
+
+        <section class="viewport-pane" id="pane-b" style="display:none;">
+          <canvas id="canvas-b" aria-label="Universe B parallel counterfactual city canvas"></canvas>
+          <div class="universe-badge" id="badge-b">
+            <span class="universe-dot b"></span>
+            <span class="universe-title" id="title-b">Universe B (Counterfactual)</span>
+            <span class="universe-meta" id="meta-b">Pop 32 · 16 Dynasties</span>
+          </div>
+        </section>
+
+        <div class="divergence-hud" id="divergence-hud" aria-live="polite">
+          <div class="divergence-header">
+            <span class="divergence-title" id="divergence-title">Parallel Divergence (Forked Yr 0)</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" id="btn-promote-a" title="Promote Universe A back to full-screen">Promote A</button>
+              <button class="btn btn-sm" id="btn-promote-b" title="Promote Universe B back to full-screen">Promote B</button>
+            </div>
+          </div>
+          <div class="divergence-grid" id="divergence-grid"></div>
+        </div>
+
+        <div class="lens-bar" id="lens-bar">
+          <span class="lens-label">X-Ray</span>
+          ${LENS_OPTIONS.map((l, i) => `<button class="btn btn-sm${i === 0 ? ' active' : ''}" data-lens="${l.id}">${l.label}</button>`).join('')}
+          <span class="lens-label" style="margin-left:6px;">View</span>
+          <button class="btn btn-sm" id="btn-orbit-left" title="Orbit camera left (Q)">↺</button>
+          <button class="btn btn-sm" id="btn-orbit-right" title="Orbit camera right (E)">↻</button>
+          <button class="btn btn-sm" id="btn-tilt" title="Toggle 2.5D Diorama vs Top-Down Atlas">2.5D</button>
+          <button class="btn btn-sm" id="btn-daynight" title="Toggle Day-Night Lighting">Sun</button>
+        </div>
+
+        <div class="hover-tooltip" id="hover-tooltip"></div>
+      </main>
+
+      <aside class="dossier-panel" id="dossier-panel" aria-label="Dynasty Dossier Inspector">
+        <div class="dossier-header" id="dossier-header"></div>
+        <div class="panel-body scroller" id="dossier-body"></div>
+      </aside>
+    </div>
+  `;
+}
+
+/**
+ * Renders the active left-sidebar tab (Variables / Dynasties / Chronicle).
+ */
+export function renderSidePanel(app) {
+  const body = document.getElementById('panel-body');
+  if (!body) return;
+
+  if (app.activeTab === 'controls') {
+    _renderControlsTab(body, app);
+  } else if (app.activeTab === 'dynasties') {
+    _renderDynastiesTab(body, app);
+  } else {
+    _renderChronicleTab(body, app);
+  }
+}
+
+function _renderControlsTab(body, app) {
+  const isSplit = app.splitMode;
+  const targetKey = isSplit ? app.activeDeckTarget : 'A';
+  const world = targetKey === 'B' && app.worldB ? app.worldB : app.worldA;
+  const p = world.params;
+  const m = world.computeMetrics();
+  const sliderClass = targetKey === 'B' ? 'deck-b' : 'deck-a';
+
+  body.innerHTML = `
+    ${isSplit ? `
+      <div class="section-card">
+        <div class="section-title">Editing Variable Deck</div>
+        <div class="deck-target-toggle">
+          <button class="deck-target-btn ${targetKey === 'A' ? 'active-a' : ''}" id="deck-btn-a">Universe A (Baseline)</button>
+          <button class="deck-target-btn ${targetKey === 'B' ? 'active-b' : ''}" id="deck-btn-b">Universe B (Counterfactual)</button>
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="section-card">
+      <div class="section-title">
+        <span>Tax &amp; Land Regime</span>
+        <span style="color:var(--accent-gold); font-family:var(--font-mono); font-size:10px;">${p.taxPolicy.toUpperCase()}</span>
+      </div>
+      <div class="policy-grid" id="policy-grid">
+        <button class="policy-btn ${p.taxPolicy === 'georgist' ? 'active' : ''}" data-policy="georgist">Georgist LVT</button>
+        <button class="policy-btn ${p.taxPolicy === 'feudal' ? 'active' : ''}" data-policy="feudal">Feudal Rent</button>
+        <button class="policy-btn ${p.taxPolicy === 'mercantile' ? 'active' : ''}" data-policy="mercantile">Free-Port</button>
+      </div>
+      <div style="font-size:11px; color:var(--text-muted);">
+        ${p.taxPolicy === 'georgist'
+          ? 'Land-value tax spurs compact multi-story guild cores & preserves outer greenbelts.'
+          : p.taxPolicy === 'feudal'
+            ? 'Rent flows to aristocratic dynasties, spawning walled manors, hill citadels & high wealth Gini.'
+            : 'Low trade tariffs fuel sprawling docklands, harbor warehouses & maritime merchant guilds.'}
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Butterfly-Effect Environment</div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="sl-sea">Sea Level Offset</label>
+          <span class="slider-readout" id="val-sea">${p.seaLevelOffset >= 0 ? '+' : ''}${p.seaLevelOffset.toFixed(1)}m</span>
+        </div>
+        <input id="sl-sea" class="${sliderClass}" type="range" min="-1" max="5" step="0.1" value="${p.seaLevelOffset}" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="sl-flood">Flood Amplitude</label>
+          <span class="slider-readout" id="val-flood">${p.floodAmplitude.toFixed(2)}m</span>
+        </div>
+        <input id="sl-flood" class="${sliderClass}" type="range" min="0" max="2.4" step="0.05" value="${p.floodAmplitude}" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="sl-rain">Rainfall / Moisture</label>
+          <span class="slider-readout" id="val-rain">${Math.round(p.rainfall * 100)}%</span>
+        </div>
+        <input id="sl-rain" class="${sliderClass}" type="range" min="0.15" max="1" step="0.02" value="${p.rainfall}" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="sl-winter">Winter Severity</label>
+          <span class="slider-readout" id="val-winter">${Math.round(p.winterSeverity * 100)}%</span>
+        </div>
+        <input id="sl-winter" class="${sliderClass}" type="range" min="0.1" max="1" step="0.02" value="${p.winterSeverity}" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="sl-resilience">Soil &amp; Forest Resilience</label>
+          <span class="slider-readout" id="val-resilience">${Math.round(p.resourceResilience * 100)}%</span>
+        </div>
+        <input id="sl-resilience" class="${sliderClass}" type="range" min="0.1" max="1" step="0.02" value="${p.resourceResilience}" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="sl-plague">Plague / Crowding Friction</label>
+          <span class="slider-readout" id="val-plague">${Math.round(p.plagueFriction * 100)}%</span>
+        </div>
+        <input id="sl-plague" class="${sliderClass}" type="range" min="0" max="1" step="0.02" value="${p.plagueFriction}" />
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">1-Click A/B Parallel Experiments</div>
+      <div class="exp-list">
+        ${AB_EXPERIMENTS.map(
+          (e) => `
+          <button class="exp-btn" data-exp="${e.id}">
+            <span class="exp-btn-name">${e.name}</span>
+            <span class="exp-btn-desc">${e.description}</span>
+          </button>`
+        ).join('')}
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">City Vitals (${targetKey === 'B' ? 'Universe B' : 'Universe A'})</div>
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-label">Population</div><div class="kpi-val">${m.population}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Wealth Gini</div><div class="kpi-val">${m.gini.toFixed(2)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Mean Elev</div><div class="kpi-val">${m.meanElevation.toFixed(1)}m</div></div>
+        <div class="kpi-box"><div class="kpi-label">Road Mileage</div><div class="kpi-val">${m.roadMileage.toFixed(1)}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Buildings / Ruins</div><div class="kpi-val">${m.active} / ${m.ruins}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Forest Cover</div><div class="kpi-val">${Math.round(m.forestCover * 100)}%</div></div>
+      </div>
+    </div>
+  `;
+
+  // Bind deck target toggle
+  const btnA = body.querySelector('#deck-btn-a');
+  const btnB = body.querySelector('#deck-btn-b');
+  if (btnA) btnA.addEventListener('click', () => { app.activeDeckTarget = 'A'; renderSidePanel(app); });
+  if (btnB) btnB.addEventListener('click', () => { app.activeDeckTarget = 'B'; renderSidePanel(app); });
+
+  // Bind policy toggles
+  body.querySelectorAll('.policy-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      world.params.taxPolicy = btn.dataset.policy;
+      renderSidePanel(app);
+    });
+  });
+
+  // Bind sliders with Modern Web Guidance CSS variable sync
+  const bindSlider = (id, key, valId, fmt) => {
+    const el = body.querySelector(`#${id}`);
+    const out = body.querySelector(`#${valId}`);
+    if (!el) return;
+    syncSliderCSS(el);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      world.params[key] = v;
+      syncSliderCSS(el);
+      if (out) out.textContent = fmt(v);
+      el.setAttribute('aria-valuetext', fmt(v));
+      // Immediately reflect sea level changes in water surface
+      if (key === 'seaLevelOffset' || key === 'floodAmplitude' || key === 'rainfall') {
+        world.terrain.updateWaterAndClimate(world.params, world.tick);
+      }
+    });
+  };
+
+  bindSlider('sl-sea', 'seaLevelOffset', 'val-sea', (v) => `${v >= 0 ? '+' : ''}${v.toFixed(1)}m`);
+  bindSlider('sl-flood', 'floodAmplitude', 'val-flood', (v) => `${v.toFixed(2)}m`);
+  bindSlider('sl-rain', 'rainfall', 'val-rain', (v) => `${Math.round(v * 100)}%`);
+  bindSlider('sl-winter', 'winterSeverity', 'val-winter', (v) => `${Math.round(v * 100)}%`);
+  bindSlider('sl-resilience', 'resourceResilience', 'val-resilience', (v) => `${Math.round(v * 100)}%`);
+  bindSlider('sl-plague', 'plagueFriction', 'val-plague', (v) => `${Math.round(v * 100)}%`);
+
+  // Bind 1-click A/B experiments
+  body.querySelectorAll('.exp-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      app.launchExperiment(btn.dataset.exp);
+    });
+  });
+}
+
+function _renderDynastiesTab(body, app) {
+  const wA = app.worldA;
+  const wB = app.splitMode ? app.worldB : null;
+
+  // Aggregate living headcount & wealth per dynasty
+  const rows = [];
+  for (const [id, dyn] of wA.dynasties.dynasties) {
+    const livA = wA.agents.filter((a) => a.alive && a.dynastyId === id);
+    const wSumA = livA.reduce((s, a) => s + a.wealth, 0);
+    let livBCount = null;
+    if (wB) {
+      livBCount = wB.agents.filter((a) => a.alive && a.dynastyId === id).length;
+    }
+    rows.push({
+      id,
+      dyn,
+      livA: livA.length,
+      livB: livBCount,
+      wealthA: Math.round(wSumA),
+    });
+  }
+  rows.sort((a, b) => b.livA - a.livA || b.wealthA - a.wealthA);
+
+  body.innerHTML = `
+    <div class="section-card">
+      <div class="section-title">
+        <span>Valley Bloodlines (${rows.filter((r) => r.livA > 0).length} Living)</span>
+        ${app.selectedDynastyId ? '<button class="btn btn-sm" id="btn-clear-dyn">Clear Pin</button>' : ''}
+      </div>
+      <div style="font-size:11px; color:var(--text-muted);">
+        Click any family (or any citizen, house, ruin, or gravestone on the map) to inspect its multi-century tree and ancestral pins${wB ? ' across both universes' : ''}.
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        ${rows
+          .map(
+            (r) => `
+          <div class="dynasty-item ${app.selectedDynastyId === r.id ? 'selected' : ''}" data-dyn="${r.id}">
+            <span class="crest-shield" style="background:${r.dyn.crestColor};"></span>
+            <div class="dynasty-item-info">
+              <div class="dynasty-item-name">
+                <span>House ${r.dyn.surname}</span>
+                <span style="font-family:var(--font-mono); font-size:11px;">
+                  ${wB
+                    ? `<span class="val-a">A:${r.livA}</span> / <span class="val-b">B:${r.livB}</span>`
+                    : r.livA > 0 ? `${r.livA} living` : '<span style="color:var(--accent-danger);">Extinct</span>'}
+                </span>
+              </div>
+              <div class="dynasty-item-sub">
+                <span>${VOCATION_LABELS[r.dyn.primaryVocation] || r.dyn.primaryVocation}</span>
+                <span>Wealth ${r.wealthA}</span>
+              </div>
+            </div>
+          </div>`
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  const clearBtn = body.querySelector('#btn-clear-dyn');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => app.selectDynasty(null));
+  }
+  body.querySelectorAll('.dynasty-item').forEach((el) => {
+    el.addEventListener('click', () => {
+      app.selectDynasty(parseInt(el.dataset.dyn, 10));
+    });
+  });
+}
+
+function _renderChronicleTab(body, app) {
+  const entriesA = app.worldA.chronicle.slice(-40).reverse().map((e) => ({ ...e, univ: 'A' }));
+  let all = entriesA;
+  if (app.splitMode && app.worldB) {
+    const entriesB = app.worldB.chronicle.slice(-40).reverse().map((e) => ({ ...e, univ: 'B' }));
+    all = [...entriesA, ...entriesB].sort((a, b) => b.year - a.year).slice(0, 60);
+  }
+
+  body.innerHTML = `
+    <div class="section-card">
+      <div class="section-title">
+        <span>${app.splitMode ? 'Dual-Timeline' : 'Historical'} Chronicle</span>
+        <span style="font-family:var(--font-mono); font-size:10px;">${all.length} events</span>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        ${all
+          .map(
+            (e) => `
+          <div class="chronicle-entry" data-x="${e.x}" data-y="${e.y}" data-dyn="${e.dynastyId || ''}">
+            <span class="chronicle-year">Yr ${e.year.toFixed(0)}</span>
+            ${app.splitMode ? `<span class="${e.univ === 'A' ? 'val-a' : 'val-b'}" style="font-weight:700; margin-right:5px;">[${e.univ}]</span>` : ''}
+            <span>${e.text}</span>
+          </div>`
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  body.querySelectorAll('.chronicle-entry').forEach((el) => {
+    el.addEventListener('click', () => {
+      const x = parseFloat(el.dataset.x);
+      const y = parseFloat(el.dataset.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        app.focusCameraOn(x, y);
+      }
+      if (el.dataset.dyn) {
+        app.selectDynasty(parseInt(el.dataset.dyn, 10));
+      }
+    });
+  });
+}
+
+/**
+ * Renders the right-hand Dynasty Dossier Drawer (interactive SVG generational family tree,
+ * wealth & vocation arc chart, cross-universe comparison if split, ancestral pins summary & chronicle).
+ */
+export function renderDynastyDossier(app) {
+  const panel = document.getElementById('dossier-panel');
+  const header = document.getElementById('dossier-header');
+  const body = document.getElementById('dossier-body');
+  if (!panel || !header || !body) return;
+
+  const dynId = app.selectedDynastyId;
+  if (!dynId) {
+    panel.classList.remove('open');
+    return;
+  }
+
+  const dynA = app.worldA.dynasties.dynasties.get(dynId);
+  const dynB = app.splitMode && app.worldB ? app.worldB.dynasties.dynasties.get(dynId) : null;
+  const primaryDyn = dynA || dynB;
+  if (!primaryDyn) {
+    panel.classList.remove('open');
+    return;
+  }
+
+  panel.classList.add('open');
+
+  const summarize = (w, d) => {
+    if (!w || !d) return null;
+    const liv = w.agents.filter((a) => a.alive && a.dynastyId === dynId);
+    const props = w.buildings.list.filter((b) => b.state === 'active' && b.dynastyId === dynId);
+    const ruins = w.buildings.list.filter((b) => b.state !== 'active' && b.dynastyId === dynId);
+    const graves = w.dynasties.gravestones.filter((g) => g.dynastyId === dynId);
+    const wealth = Math.round(liv.reduce((s, a) => s + a.wealth, 0));
+    const avgElev = liv.length
+      ? (liv.reduce((s, a) => s + w.terrain.sample(w.terrain.elevation, a.homeX, a.homeY), 0) / liv.length).toFixed(1)
+      : '—';
+    return { d, liv, props, ruins, graves, wealth, avgElev };
+  };
+
+  const sumA = summarize(app.worldA, dynA);
+  const sumB = app.splitMode && app.worldB ? summarize(app.worldB, dynB) : null;
+
+  header.innerHTML = `
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span class="crest-shield" style="background:${primaryDyn.crestColor}; width:22px; height:26px;"></span>
+      <div>
+        <h2 class="dossier-name">House ${primaryDyn.surname}</h2>
+        <div class="dossier-motto">"${primaryDyn.motto}" · Est. Year ${Math.floor(primaryDyn.foundedYear)}</div>
+      </div>
+    </div>
+    <button class="btn btn-sm" id="btn-close-dossier" aria-label="Close Dynasty Dossier">✕</button>
+  `;
+  header.querySelector('#btn-close-dossier').addEventListener('click', () => app.selectDynasty(null));
+
+  // Build generational SVG tree from Universe A (or whichever universe has more recent members)
+  const treeWorld = sumA && sumA.liv.length > 0 ? app.worldA : (app.worldB || app.worldA);
+  const treeSvg = _buildFamilyTreeSVG(treeWorld, dynId, primaryDyn.crestColor);
+  const wealthSvg = _buildWealthArcSVG(dynA, dynB);
+
+  body.innerHTML = `
+    ${sumB ? `
+      <div class="section-card">
+        <div class="section-title">Cross-Universe Bloodline Fate</div>
+        <div class="compare-split">
+          <div class="compare-col col-a">
+            <div style="font-weight:700; color:var(--accent-a); font-size:11px; margin-bottom:4px;">UNIVERSE A</div>
+            <div style="font-family:var(--font-mono); font-size:12px;">
+              ${sumA.liv.length > 0 ? `${sumA.liv.length} Living` : `<span style="color:var(--accent-danger);">Extinct Yr ${Math.floor(sumA.d.extinctYear || 0)}</span>`}
+            </div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">${VOCATION_LABELS[sumA.d.primaryVocation] || sumA.d.primaryVocation}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Wealth ${sumA.wealth} · Elev ${sumA.avgElev}m</div>
+            <div style="font-size:11px; color:var(--text-muted);">${sumA.props.length} homes · ${sumA.ruins.length} ruins · ${sumA.graves.length} graves</div>
+          </div>
+          <div class="compare-col col-b">
+            <div style="font-weight:700; color:var(--accent-b); font-size:11px; margin-bottom:4px;">UNIVERSE B</div>
+            <div style="font-family:var(--font-mono); font-size:12px;">
+              ${sumB.liv.length > 0 ? `${sumB.liv.length} Living` : `<span style="color:var(--accent-danger);">Extinct Yr ${Math.floor(sumB.d.extinctYear || 0)}</span>`}
+            </div>
+            <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">${VOCATION_LABELS[sumB.d.primaryVocation] || sumB.d.primaryVocation}</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Wealth ${sumB.wealth} · Elev ${sumB.avgElev}m</div>
+            <div style="font-size:11px; color:var(--text-muted);">${sumB.props.length} homes · ${sumB.ruins.length} ruins · ${sumB.graves.length} graves</div>
+          </div>
+        </div>
+      </div>
+    ` : `
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-label">Living Kin</div><div class="kpi-val">${sumA.liv.length}</div></div>
+        <div class="kpi-box"><div class="kpi-label">House Wealth</div><div class="kpi-val">${sumA.wealth}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Vocation</div><div class="kpi-val" style="font-size:12px;">${VOCATION_LABELS[sumA.d.primaryVocation] || sumA.d.primaryVocation}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Mean Elev</div><div class="kpi-val">${sumA.avgElev}m</div></div>
+        <div class="kpi-box"><div class="kpi-label">Properties / Ruins</div><div class="kpi-val">${sumA.props.length} / ${sumA.ruins.length}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Gravestones</div><div class="kpi-val">${sumA.graves.length}</div></div>
+      </div>
+    `}
+
+    <div class="section-card">
+      <div class="section-title">
+        <span>Generational Family Tree</span>
+        <span style="font-family:var(--font-mono); font-size:10px;">${treeWorld.dynasties.getDynastyMembers(dynId).length} recorded</span>
+      </div>
+      <div class="tree-container scroller" id="family-tree-svg">${treeSvg}</div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">
+        <span>Multi-Century Wealth Arc</span>
+        <span style="font-size:10px; color:var(--text-muted);">${sumB ? 'Teal: A · Amber: B' : 'Total House Wealth'}</span>
+      </div>
+      ${wealthSvg}
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Ancestral Map Pins (${sumA.props.length} Active, ${sumA.ruins.length} Ruins)</div>
+      <div style="display:flex; flex-wrap:wrap; gap:5px;">
+        ${sumA.props.slice(0, 8).map((b) => `<button class="btn btn-sm pin-jump" data-x="${b.x}" data-y="${b.y}">${BUILDING_SPECS[b.type]?.name || b.type} (Yr ${Math.floor(b.builtYear)})</button>`).join('')}
+        ${sumA.ruins.slice(0, 4).map((b) => `<button class="btn btn-sm pin-jump" data-x="${b.x}" data-y="${b.y}" style="color:var(--text-muted);">${b.state === 'sunken' ? 'Sunken' : 'Ruin'} (Yr ${Math.floor(b.ruinedYear || 0)})</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">Dynasty Chronicle</div>
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        ${(dynA ? dynA.events : [])
+          .slice(-16)
+          .reverse()
+          .map(
+            (ev) => `
+          <div class="chronicle-entry" data-x="${ev.x}" data-y="${ev.y}">
+            <span class="chronicle-year">Yr ${Math.floor(ev.year)}</span>
+            <span>${ev.text}</span>
+          </div>`
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  body.querySelectorAll('.pin-jump, .chronicle-entry').forEach((el) => {
+    el.addEventListener('click', () => {
+      const x = parseFloat(el.dataset.x);
+      const y = parseFloat(el.dataset.y);
+      if (Number.isFinite(x) && Number.isFinite(y)) app.focusCameraOn(x, y);
+    });
+  });
+}
+
+function _buildFamilyTreeSVG(world, dynId, crestColor) {
+  const allMembers = world.dynasties.getDynastyMembers(dynId);
+  if (allMembers.length === 0) return '<div style="font-size:11px; color:var(--text-muted);">No records yet.</div>';
+
+  // Group by generation; display up to the 6 most recent generations (plus Gen 1 founder) for crisp legibility
+  const byGen = new Map();
+  for (const m of allMembers) {
+    if (!byGen.has(m.generation)) byGen.set(m.generation, []);
+    byGen.get(m.generation).push(m);
+  }
+  const gens = Array.from(byGen.keys()).sort((a, b) => a - b);
+  const shownGens = gens.length <= 6 ? gens : [gens[0], ...gens.slice(-5)];
+
+  const nodePos = new Map();
+  const rowH = 44;
+  const colW = 74;
+  let maxCols = 1;
+
+  shownGens.forEach((g, rIdx) => {
+    const arr = byGen.get(g).slice(0, 7);
+    if (arr.length > maxCols) maxCols = arr.length;
+    arr.forEach((m, cIdx) => {
+      nodePos.set(m.id, {
+        m,
+        x: 34 + cIdx * colW,
+        y: 24 + rIdx * rowH,
+      });
+    });
+  });
+
+  const svgW = Math.max(290, maxCols * colW + 40);
+  const svgH = shownGens.length * rowH + 18;
+
+  const edges = [];
+  for (const [id, pos] of nodePos) {
+    const m = pos.m;
+    for (const pId of [m.parentA, m.parentB]) {
+      if (pId && nodePos.has(pId)) {
+        const pPos = nodePos.get(pId);
+        edges.push(
+          `<path d="M ${pPos.x} ${pPos.y + 10} C ${pPos.x} ${(pPos.y + pos.y) / 2}, ${pos.x} ${(pPos.y + pos.y) / 2}, ${pos.x} ${pos.y - 10}" fill="none" stroke="rgba(232,221,200,0.28)" stroke-width="1.2"/>`
+        );
+      }
+    }
+  }
+
+  const nodes = [];
+  for (const [id, pos] of nodePos) {
+    const m = pos.m;
+    const alive = m.deathYear === null;
+    const fill = alive ? crestColor : 'rgba(62, 70, 80, 0.9)';
+    const stroke = alive ? '#f5ecd9' : 'rgba(180, 174, 162, 0.45)';
+    const yearsStr = alive ? `b.${Math.floor(m.birthYear)}` : `${Math.floor(m.birthYear)}–${Math.floor(m.deathYear)}`;
+    nodes.push(`
+      <g>
+        <rect x="${pos.x - 31}" y="${pos.y - 11}" width="62" height="24" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1"/>
+        <text x="${pos.x}" y="${pos.y - 1}" text-anchor="middle" fill="#f7f2e8" font-size="9" font-weight="600" font-family="system-ui">${m.firstName}</text>
+        <text x="${pos.x}" y="${pos.y + 9}" text-anchor="middle" fill="rgba(245,238,225,0.82)" font-size="8" font-family="monospace">G${m.generation} · ${yearsStr}</text>
+      </g>
+    `);
+  }
+
+  return `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">${edges.join('')}${nodes.join('')}</svg>`;
+}
+
+function _buildWealthArcSVG(dynA, dynB) {
+  const hA = dynA ? dynA.history : [];
+  const hB = dynB ? dynB.history : [];
+  if (hA.length < 2 && hB.length < 2) {
+    return '<div style="font-size:11px; color:var(--text-muted);">Accumulating 5-year census history...</div>';
+  }
+  const allVals = [...hA.map((p) => p.wealth), ...hB.map((p) => p.wealth), 10];
+  const maxW = Math.max(...allVals);
+  const w = 310;
+  const h = 68;
+
+  const toPoly = (arr) => {
+    if (arr.length < 2) return '';
+    return arr
+      .map((pt, i) => {
+        const x = 6 + (i / (arr.length - 1)) * (w - 12);
+        const y = h - 8 - (pt.wealth / maxW) * (h - 18);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+  };
+
+  return `
+    <svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block; background:rgba(12,16,20,0.65); border-radius:6px; border:1px solid var(--border-subtle);">
+      ${hA.length >= 2 ? `<polyline fill="none" stroke="#4ca99c" stroke-width="2" points="${toPoly(hA)}"/>` : ''}
+      ${hB.length >= 2 ? `<polyline fill="none" stroke="#d97648" stroke-width="2" points="${toPoly(hB)}"/>` : ''}
+      <text x="8" y="13" fill="#8e887b" font-size="9" font-family="monospace">Peak: ${Math.round(maxW)}</text>
+    </svg>
+  `;
+}
+
+/**
+ * Updates live top-bar clock, viewport badges, and Split-Screen Divergence HUD sparklines.
+ */
+export function updateLiveHUD(app) {
+  const wA = app.worldA;
+  const wB = app.worldB;
+  const seasonIdx = Math.floor(((wA.tick % TICKS_PER_YEAR) / TICKS_PER_YEAR) * 4) % 4;
+
+  const yrEl = document.getElementById('clock-year');
+  const seEl = document.getElementById('clock-season');
+  if (yrEl) yrEl.textContent = `Year ${wA.year.toFixed(1)}`;
+  if (seEl) seEl.textContent = SEASONS[seasonIdx];
+
+  const mA = wA.computeMetrics();
+  const metaA = document.getElementById('meta-a');
+  if (metaA) {
+    metaA.textContent = `Pop ${mA.population} · ${mA.livingDynasties} Dyn · Gini ${mA.gini.toFixed(2)} · ${wA.params.taxPolicy}`;
+  }
+
+  if (app.splitMode && wB) {
+    const mB = wB.computeMetrics();
+    const metaB = document.getElementById('meta-b');
+    if (metaB) {
+      metaB.textContent = `Pop ${mB.population} · ${mB.livingDynasties} Dyn · Gini ${mB.gini.toFixed(2)} · ${wB.params.taxPolicy}`;
+    }
+
+    const divTitle = document.getElementById('divergence-title');
+    if (divTitle) {
+      const fk = wB.forkYear !== null ? wB.forkYear.toFixed(0) : '0';
+      divTitle.textContent = `Parallel Divergence (Forked Yr ${fk} → +${Math.max(0, wA.year - (wB.forkYear || 0)).toFixed(0)} yrs)`;
+    }
+
+    const grid = document.getElementById('divergence-grid');
+    if (grid) {
+      const specs = [
+        { key: 'population', label: 'Population', fmt: (v) => `${Math.round(v)}` },
+        { key: 'gini', label: 'Wealth Gini', fmt: (v) => v.toFixed(2) },
+        { key: 'meanElevation', label: 'Mean Elev', fmt: (v) => `${v.toFixed(1)}m` },
+        { key: 'roadMileage', label: 'Road Mi', fmt: (v) => v.toFixed(0) },
+        { key: 'forestCover', label: 'Forest %', fmt: (v) => `${Math.round(v * 100)}%` },
+      ];
+      grid.innerHTML = specs
+        .map((sp) => {
+          const histA = wA.telemetry.slice(-36).map((t) => t[sp.key]);
+          const histB = wB.telemetry.slice(-36).map((t) => t[sp.key]);
+          histA.push(mA[sp.key]);
+          histB.push(mB[sp.key]);
+          return `
+            <div class="spark-card">
+              <div class="spark-label">${sp.label}</div>
+              <div class="spark-vals">
+                <span class="val-a">${sp.fmt(mA[sp.key])}</span>
+                <span class="val-b">${sp.fmt(mB[sp.key])}</span>
+              </div>
+              ${_buildMiniSparkline(histA, histB)}
+            </div>
+          `;
+        })
+        .join('');
+    }
+  }
+}
+
+function _buildMiniSparkline(arrA, arrB) {
+  const all = [...arrA, ...arrB];
+  const minV = Math.min(...all);
+  const maxV = Math.max(...all, minV + 0.001);
+  const w = 110;
+  const h = 24;
+
+  const pts = (arr) =>
+    arr
+      .map((v, i) => {
+        const x = arr.length > 1 ? (i / (arr.length - 1)) * w : w;
+        const y = h - 3 - ((v - minV) / (maxV - minV)) * (h - 6);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+
+  return `
+    <svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <polyline fill="none" stroke="#4ca99c" stroke-width="1.6" points="${pts(arrA)}"/>
+      <polyline fill="none" stroke="#d97648" stroke-width="1.6" points="${pts(arrB)}"/>
+    </svg>
+  `;
+}
