@@ -24,8 +24,8 @@ export const BUILDING_SPECS = {
   warehouse: { name: 'Harbor Warehouse',     radius: 1.82, baseCost: 68,  maxStories: 2 },
   manor:     { name: 'Walled Manor Estate',  radius: 2.38, baseCost: 115, maxStories: 2 },
   citadel:   { name: 'Hill Citadel',         radius: 2.65, baseCost: 185, maxStories: 4 },
-  seawall:   { name: 'Coastal Seawall Dike', radius: 1.45, baseCost: 45,  maxStories: 1 },
-  aqueduct:  { name: 'Civic Well & Aqueduct',radius: 1.52, baseCost: 60,  maxStories: 1 },
+  seawall:   { name: 'Coastal Seawall Dike', radius: 1.45, baseCost: 36,  maxStories: 1 },
+  aqueduct:  { name: 'Civic Well & Aqueduct',radius: 1.52, baseCost: 24,  maxStories: 1 },
 };
 
 export class BuildingManager {
@@ -77,11 +77,23 @@ export class BuildingManager {
   }
 
   transferOwnership(oldOwnerId, newOwnerId, newDynastyId) {
+    // Count how many properties the heir already manages (prevent single-person 99-building hoarding)
+    let heirCount = 0;
+    for (let i = 0; i < this.list.length; i++) {
+      if (this.list[i].state === 'active' && this.list[i].ownerId === newOwnerId) heirCount++;
+    }
     for (let i = 0; i < this.list.length; i++) {
       const b = this.list[i];
       if (b.ownerId === oldOwnerId && b.state === 'active') {
-        b.ownerId = newOwnerId;
-        b.dynastyId = newDynastyId;
+        if (heirCount < 5) {
+          b.ownerId = newOwnerId;
+          b.dynastyId = newDynastyId;
+          heirCount++;
+        } else {
+          // Excess unmaintained estate becomes abandoned and can weather into a ruin
+          b.ownerId = null;
+          b.abandonedSince = null;
+        }
       }
     }
   }
@@ -277,10 +289,27 @@ export class BuildingManager {
           continue;
         }
 
-        // Dynamic vertical/structural upgrades when owner prospers
+        // Dynamic vertical/structural upgrades when owner prospers, or decay during crises
         if (agentMap && b.ownerId) {
           const owner = agentMap.get(b.ownerId);
-          if (owner) {
+          if (!owner) {
+            b.ownerId = null;
+            b.abandonedSince = year;
+          } else {
+            const crisisDecay =
+              (b.type === 'hut' || b.type === 'farm' || b.type === 'lodge') &&
+              owner.wealth < 14 &&
+              (params.plagueFriction > 0.65 || params.rainfall < 0.3 || params.winterSeverity > 0.72) &&
+              rng.next() < 0.06;
+            if (crisisDecay) {
+              b.state = 'ruin';
+              b.ruinedYear = Math.round(year * 10) / 10;
+              b.ownerId = null;
+              if (b.dynastyId) {
+                dynasties.addEvent(b.dynastyId, year, 'ruin', `${b.label} was abandoned amid hardship and fell into ruin`, b.x, b.y);
+              }
+              continue;
+            }
             const lv = world.landValue[idx];
             const maxS = BUILDING_SPECS[b.type].maxStories;
 
@@ -352,8 +381,8 @@ export class BuildingManager {
       this._applyCivicFields(world);
     }
 
-    // 3. Organic new construction by prosperous households (capped cleanly for 60fps & density balance)
-    if (world.tick % 4 === 0 && activeCount < 190) {
+    // 3. Organic new construction (residential capped at 190 inside helper; civic seawalls/aqueducts always eligible!)
+    if (world.tick % 4 === 0) {
       this._attemptHouseholdConstruction(world, activeCount);
     }
   }
@@ -436,17 +465,19 @@ export class BuildingManager {
       const localCrowd = world.crowding[homeIdx];
       const localSanit = world.sanitation[homeIdx];
 
-      // 1) Civic defensive/sanitation emergence
-      if (localRisk > 0.45 && a.wealth > 62 && params.seaLevelOffset > 0.6 && this._countType('seawall') < 16 && rng.next() < 0.42) {
+      // 1) Civic defensive/sanitation emergence (allowed even in mature 190-building cities!)
+      if (localRisk > 0.42 && a.wealth > 40 && params.seaLevelOffset > 0.6 && this._countType('seawall') < 16 && rng.next() < 0.45) {
         desiredType = 'seawall';
-      } else if (localCrowd > 0.42 && localSanit < 0.25 && params.plagueFriction > 0.35 && a.wealth > 70 && this._countType('aqueduct') < 10 && rng.next() < 0.45) {
+      } else if (localCrowd > 0.14 && localSanit < 0.45 && params.plagueFriction > 0.45 && a.wealth > 26 && this._countType('aqueduct') < 12 && rng.next() < 0.55) {
         desiredType = 'aqueduct';
-      } else if (params.taxPolicy === 'feudal' && a.vocation === 'landowner' && a.wealth > 125 && this._countType('manor') < 18) {
+      } else if (params.taxPolicy === 'feudal' && a.vocation === 'landowner' && a.wealth > 120 && this._countType('manor') < 18) {
         desiredType = 'manor';
         preferHigh = true;
-      } else if (a.wealth > 220 && activeCount > 24 && this._countType('citadel') < 4 && rng.next() < 0.25) {
+      } else if (a.wealth > 210 && activeCount > 24 && this._countType('citadel') < 4 && rng.next() < 0.25) {
         desiredType = 'citadel';
         preferHigh = true;
+      } else if (activeCount >= 190) {
+        continue;
       } else if (params.taxPolicy === 'georgist' && a.wealth > 62 && rng.next() < 0.65) {
         desiredType = 'townhouse';
       } else if (params.taxPolicy === 'mercantile' && (a.vocation === 'merchant' || a.vocation === 'fisher') && a.wealth > 60) {

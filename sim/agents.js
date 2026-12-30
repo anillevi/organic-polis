@@ -28,7 +28,7 @@ class PathFinder {
    * Computes a terrain-, slope-, mud-, water-, bridge-, and desire-path-aware route
    * from continuous (sx, sy) to (tx, ty), returning an array of continuous [x, y] waypoints.
    */
-  findPath(terrain, roads, sx, sy, tx, ty, isBoat = false, maxNodes = 260) {
+  findPath(terrain, roads, sx, sy, tx, ty, isBoat = false, maxNodes = 145) {
     const csx = Math.max(0, Math.min(COARSE - 1, (sx * 0.5) | 0));
     const csy = Math.max(0, Math.min(COARSE - 1, (sy * 0.5) | 0));
     const ctx = Math.max(0, Math.min(COARSE - 1, (tx * 0.5) | 0));
@@ -49,8 +49,12 @@ class PathFinder {
     const startIdx = csy * COARSE + csx;
     const goalIdx = cty * COARSE + ctx;
 
+    const sdx = Math.abs(ctx - csx);
+    const sdy = Math.abs(cty - csy);
+    const initDist = sdx > sdy ? sdx + 0.414 * sdy : sdy + 0.414 * sdx;
+
     this.gScore[startIdx] = 0;
-    this.fScore[startIdx] = Math.hypot(ctx - csx, cty - csy) * 0.65;
+    this.fScore[startIdx] = initDist * 0.72;
     this.parent[startIdx] = -1;
     this.opened[startIdx] = stamp;
 
@@ -102,8 +106,14 @@ class PathFinder {
 
     let expanded = 0;
     let bestNode = startIdx;
-    let bestDist = Math.hypot(ctx - csx, cty - csy);
+    let bestDist = initDist;
     const s = terrain.size;
+    const elevArr = terrain.elevation;
+    const wdArr = terrain.waterDepth;
+    const slpArr = terrain.slope;
+    const mudArr = terrain.mud;
+    const tierArr = roads ? roads.roadTier : null;
+    const bridgeMask = roads ? roads.bridgeMask : null;
 
     while (heapSize > 0 && expanded < maxNodes) {
       const curr = pop();
@@ -117,14 +127,16 @@ class PathFinder {
 
       const cx = curr % COARSE;
       const cy = (curr / COARSE) | 0;
-      const dGoal = Math.hypot(ctx - cx, cty - cy);
+      const gdx = Math.abs(ctx - cx);
+      const gdy = Math.abs(cty - cy);
+      const dGoal = gdx > gdy ? gdx + 0.414 * gdy : gdy + 0.414 * gdx;
       if (dGoal < bestDist) {
         bestDist = dGoal;
         bestNode = curr;
       }
 
       const baseG = this.gScore[curr];
-      const currElev = terrain.elevation[(cy * 2) * s + (cx * 2)];
+      const currElev = elevArr[(cy << 1) * s + (cx << 1)];
 
       for (let d = 0; d < 8; d++) {
         const nx = cx + dirs[d][0];
@@ -133,42 +145,32 @@ class PathFinder {
         const ni = ny * COARSE + nx;
         if (this.closed[ni] === stamp) continue;
 
-        const gx = nx * 2;
-        const gy = ny * 2;
+        const gx = nx << 1;
+        const gy = ny << 1;
         const ti = gy * s + gx;
-        const wd = terrain.waterDepth[ti];
-        const slp = terrain.slope[ti];
-        const mud = terrain.mud[ti];
-        const dh = Math.abs(terrain.elevation[ti] - currElev);
+        const wd = wdArr[ti];
+        const slp = slpArr[ti];
+        const mud = mudArr[ti];
+        const dh = Math.abs(elevArr[ti] - currElev);
 
         let stepCost = 1.0;
         if (isBoat) {
-          // Boats stay on navigable water (>0.12m depth)
-          if (wd < 0.08) stepCost = 18.0;
-          else stepCost = 0.55;
+          stepCost = wd < 0.08 ? 18.0 : 0.55;
         } else {
-          const hasBridge = roads && roads.hasBridgeNear(gx, gy);
+          const hasBridge = bridgeMask !== null && bridgeMask[ti] > 0;
           if (wd > 0.06 && !hasBridge) {
-            // Shallow ford is expensive; deep water is nearly impassable on foot
             stepCost = wd > 0.85 ? 28.0 : 4.2 + wd * 8.0;
           } else {
-            // Slope & elevation change penalty (citizens hug contours unless terraces/roads exist)
             stepCost = 1.0 + slp * slp * 4.8 + dh * 0.45 + mud * 1.15;
-            if (roads) {
-              const tier = roads.roadTier[ti];
-              if (hasBridge) {
-                stepCost = 0.42;
-              } else if (tier >= 5) {
-                stepCost *= 0.24;
-              } else if (tier === 4) {
-                stepCost *= 0.34;
-              } else if (tier === 3) {
-                stepCost *= 0.48;
-              } else if (tier === 2) {
-                stepCost *= 0.66;
-              } else if (tier === 1) {
-                stepCost *= 0.84;
-              }
+            if (hasBridge) {
+              stepCost = 0.42;
+            } else if (tierArr !== null) {
+              const tier = tierArr[ti];
+              if (tier >= 5) stepCost *= 0.24;
+              else if (tier === 4) stepCost *= 0.34;
+              else if (tier === 3) stepCost *= 0.48;
+              else if (tier === 2) stepCost *= 0.66;
+              else if (tier === 1) stepCost *= 0.84;
             }
           }
         }
@@ -177,7 +179,10 @@ class PathFinder {
         if (this.opened[ni] !== stamp || tentativeG < this.gScore[ni]) {
           this.parent[ni] = curr;
           this.gScore[ni] = tentativeG;
-          this.fScore[ni] = tentativeG + Math.hypot(ctx - nx, cty - ny) * 0.65;
+          const hdx = Math.abs(ctx - nx);
+          const hdy = Math.abs(cty - ny);
+          const h = hdx > hdy ? hdx + 0.414 * hdy : hdy + 0.414 * hdx;
+          this.fScore[ni] = tentativeG + h * 0.72;
           this.opened[ni] = stamp;
           push(ni);
         }
@@ -188,7 +193,7 @@ class PathFinder {
     const rev = [];
     let cur = bestNode;
     let guard = 0;
-    while (cur !== -1 && cur !== startIdx && guard++ < 220) {
+    while (cur !== -1 && cur !== startIdx && guard++ < 180) {
       const rx = (cur % COARSE) * 2 + 1.0;
       const ry = ((cur / COARSE) | 0) * 2 + 1.0;
       rev.push([rx, ry]);
@@ -475,7 +480,7 @@ export function stepAgentsMovementAndEconomy(world) {
         fuelProd += res.fuel;
         stoneProd += res.stone;
         toolProd += res.tools;
-        a.waitTicks = rng.int(0, 1);
+        a.waitTicks = rng.int(1, 3);
       }
     }
 
@@ -513,24 +518,33 @@ export function stepAgentsMovementAndEconomy(world) {
     // Policy & Rent Mechanics (Physically distinct incentives!)
     const landVal = world.landValue ? world.landValue[homeIdx] : 0.3;
     if (params.taxPolicy === 'georgist') {
-      // Georgist LVT: taxes land value, distributes civic dividend & funds public infrastructure
-      const lvt = landVal * (a.vocation === 'landowner' ? 2.4 : 0.55);
-      const dividend = 0.62;
+      // Georgist LVT: progressive land-value & idle-estate levy recycled into equal citizen dividend
+      const lvt = landVal * (a.vocation === 'landowner' ? 2.8 : 0.9) + a.wealth * 0.011;
+      const dividend = 1.45;
       a.wealth = Math.max(0, a.wealth - lvt + dividend);
+      // Landowners gradually shift into productive urban guilds under Georgist LVT
+      if (a.vocation === 'landowner' && rng.next() < 0.012) {
+        a.vocation = 'merchant';
+      }
     } else if (params.taxPolicy === 'feudal') {
-      // Feudal rent extraction: commoners pay rent; landowners collect rent surplus
+      // Feudal rent extraction: commoners pay rent; hereditary aristocratic dynasties (top houses) hold estates
+      const isNobleHouse = a.dynastyId <= 4;
       if (a.vocation === 'landowner') {
-        a.wealth += 2.2 + landVal * 3.8;
+        a.wealth = Math.max(0, a.wealth + 3.6 + landVal * 5.0 - a.wealth * 0.005);
       } else {
-        const rent = 0.55 + landVal * 1.45;
+        const rent = 0.85 + landVal * 1.9 + a.wealth * 0.0065;
         a.wealth = Math.max(0, a.wealth - rent);
+        // Only hereditary noble houses or extraordinary fortunes buy feudal titles
+        if ((isNobleHouse && a.wealth > 55 && rng.next() < 0.03) || (a.wealth > 260 && rng.next() < 0.008)) {
+          a.vocation = 'landowner';
+        }
       }
     } else {
-      // Free-port mercantile: low land tax, strong harbor/merchant trade bonus
-      const tariff = 0.15;
-      a.wealth = Math.max(0, a.wealth - tariff);
+      // Free-port mercantile: low land tax, brisk maritime & merchant guild trade surplus
+      const upkeep = 0.2 + a.wealth * 0.0045;
+      a.wealth = Math.max(0, a.wealth - upkeep);
       if (a.vocation === 'merchant' || a.vocation === 'fisher') {
-        a.wealth += 0.95 + landVal * 0.8;
+        a.wealth += 2.1 + landVal * 1.35;
       }
     }
 
@@ -813,18 +827,29 @@ export function stepDemographics(world) {
   const living = agents.filter((a) => a.alive);
   const pop = living.length;
 
-  // Dynamic carrying capacity reflects housing, fertile land, rainfall, and policy compactness
+  // Build O(1) lookup maps for living agents & dynasty headcounts
+  const agentById = new Map();
+  const dynCounts = new Map();
+  for (let i = 0; i < living.length; i++) {
+    const a = living[i];
+    agentById.set(a.id, a);
+    dynCounts.set(a.dynastyId, (dynCounts.get(a.dynastyId) || 0) + 1);
+  }
+
+  // Dynamic carrying capacity reflects housing, rainfall, winter harshness, sea rise, and policy
   const activeBuildings = buildings ? buildings.getActiveCount() : 20;
   const targetCap = Math.max(
-    85,
+    75,
     Math.min(
-      290,
+      245,
       Math.round(
-        110 +
-          activeBuildings * 1.55 +
-          params.rainfall * 35 +
-          (params.taxPolicy === 'georgist' ? 25 : params.taxPolicy === 'mercantile' ? 20 : -10) -
-          Math.max(0, params.seaLevelOffset) * 7
+        78 +
+          activeBuildings * 0.72 +
+          params.rainfall * 48 -
+          params.winterSeverity * 26 -
+          params.plagueFriction * 28 +
+          (params.taxPolicy === 'georgist' ? 22 : params.taxPolicy === 'mercantile' ? 18 : -14) -
+          Math.max(0, params.seaLevelOffset) * 9
       )
     )
   );
@@ -838,66 +863,80 @@ export function stepDemographics(world) {
     a.age += dtYears;
     if (a.fertilityCooldown > 0) a.fertilityCooldown--;
 
-    // Mortality hazard (Gompertz aging + health/starvation/plague/flood)
-    let deathProb = 0.00018;
-    if (a.age > 54) {
-      deathProb += Math.pow((a.age - 54) / 26, 2.3) * 0.032;
+    // Mortality hazard (Gompertz aging + nutrition/heating + crowding plague)
+    let deathProb = 0.00022;
+    if (a.age > 52) {
+      deathProb += Math.pow((a.age - 52) / 25, 2.35) * 0.034;
     }
-    if (a.age > 86) deathProb += 0.25;
-    if (a.health < 0.35) {
-      deathProb += (0.35 - a.health) * 0.06;
+    if (a.age > 84) deathProb += 0.25;
+    if (a.health < 0.42) {
+      deathProb += (0.42 - a.health) * 0.075;
     }
     const crowd = world.crowding ? world.crowding[terrain.idx(a.x, a.y)] : 0;
     const sanit = world.sanitation ? world.sanitation[terrain.idx(a.x, a.y)] : 0;
-    const excessCrowd = Math.max(0, crowd - 0.35 - sanit * 0.65);
+    const excessCrowd = Math.max(0, crowd - 0.26 - sanit * 0.6);
     if (excessCrowd > 0) {
-      deathProb += excessCrowd * params.plagueFriction * 0.018;
+      deathProb += excessCrowd * params.plagueFriction * 0.028;
     }
 
     if (rng.next() < deathProb) {
       let cause = 'old age';
       if (a.age < 55) {
-        if (excessCrowd * params.plagueFriction > 0.14) cause = 'plague';
-        else if (a.food < 0.2) cause = 'famine';
-        else if (terrain.waterDepth[terrain.idx(a.x, a.y)] > 0.35) cause = 'flood';
+        if (excessCrowd * params.plagueFriction > 0.1) cause = 'plague';
+        else if (a.food < 0.25) cause = 'famine';
+        else if (a.fuel < 0.2 && params.winterSeverity > 0.55) cause = 'winter frost';
+        else if (terrain.waterDepth[terrain.idx(a.x, a.y)] > 0.3) cause = 'flood';
         else cause = 'fever';
       }
-      _handleDeathAndInheritance(a, world, cause);
+      _handleDeathAndInheritance(a, world, cause, agentById);
       continue;
     }
 
-    if (!a.married && a.age >= 18 && a.age <= 48) {
+    if (!a.married && a.age >= 19 && a.age <= 48) {
       singles.push(a);
     }
 
-    // Birth check (households produce heirs when healthy, fed, and below carrying pressure)
+    // Birth check with smooth logistic damping around targetCap
     if (
       a.married &&
       a.sex === 'F' &&
-      a.age >= 19 &&
-      a.age <= 44 &&
+      a.age >= 20 &&
+      a.age <= 43 &&
       a.fertilityCooldown <= 0 &&
-      a.childrenCount < 5 &&
-      pop + newAgents.length < 320
+      a.childrenCount < 4 &&
+      pop + newAgents.length < 285
     ) {
-      const prosperityBoost = a.wealth > 45 ? 1.25 : a.wealth > 20 ? 1.0 : 0.65;
-      const densityFactor = Math.max(0.08, 1.38 - popPressure * 0.95);
-      // Slight boost when total living dynasties or pop dips low so lines persist over centuries
-      const resilienceBoost = pop < 65 ? 2.2 : pop < 95 ? 1.35 : 1.0;
-      const birthProb = 0.0115 * prosperityBoost * densityFactor * resilienceBoost * (0.65 + a.health * 0.5);
+      const prosperityBoost = a.wealth > 55 ? 1.22 : a.wealth > 22 ? 1.0 : 0.62;
+      const densityFactor = Math.max(0.03, 1.32 - popPressure * 1.15);
+      const resilienceBoost = pop < 60 ? 2.1 : pop < 90 ? 1.3 : 1.0;
+      const birthProb = 0.011 * prosperityBoost * densityFactor * resilienceBoost * (0.55 + a.health * 0.55);
 
       if (rng.next() < birthProb) {
-        const spouse = agents.find((s) => s.id === a.spouseId);
-        // Child inherits family surname (prefer wealthier or rarer bloodline to sustain diversity)
-        const childDynastyId =
-          spouse && spouse.wealth > a.wealth * 1.25 ? spouse.dynastyId : a.dynastyId;
+        const spouse = agentById.get(a.spouseId) || null;
+        // Balanced dynasty surname inheritance: preserves rarer historic bloodlines against monopolistic sweep
+        let childDynastyId = a.dynastyId;
+        if (spouse && spouse.dynastyId !== a.dynastyId) {
+          const cntA = dynCounts.get(a.dynastyId) || 1;
+          const cntB = dynCounts.get(spouse.dynastyId) || 1;
+          if (cntB <= 4 && cntA > 6) {
+            childDynastyId = spouse.dynastyId;
+          } else if (cntA <= 4 && cntB > 6) {
+            childDynastyId = a.dynastyId;
+          } else {
+            const pSpouse = 0.5 + (cntA - cntB) * 0.02;
+            childDynastyId = rng.next() < Math.max(0.25, Math.min(0.75, pSpouse)) ? spouse.dynastyId : a.dynastyId;
+          }
+        }
+        dynCounts.set(childDynastyId, (dynCounts.get(childDynastyId) || 0) + 1);
+
         const parentRec = dynasties.people.get(a.id);
         const spouseRec = spouse ? dynasties.people.get(spouse.id) : null;
         const gen = Math.max(parentRec ? parentRec.generation : 1, spouseRec ? spouseRec.generation : 1) + 1;
 
-        // Child learns family vocation (with chance to adapt to local demand/policy)
+        // Child learns family vocation (higher dynastic rigidity in Feudal, higher mobility in Georgist/Mercantile)
+        const vocInheritProb = params.taxPolicy === 'feudal' ? 0.78 : 0.56;
         const childVoc =
-          rng.next() < 0.62
+          rng.next() < vocInheritProb
             ? a.vocation
             : chooseVocationForLocation(terrain, a.homeX, a.homeY, params, rng, world.market);
 
@@ -920,15 +959,15 @@ export function stepDemographics(world) {
           id: person.id,
           dynastyId: childDynastyId,
           name: `${person.firstName} ${person.surname}`,
-          age: 14, // Enters active town life as apprentice/youth for brisk multi-century dynamics
+          age: 6, // Realistic childhood -> ~22-26 year generational cadence across 500 years
           sex: person.sex,
           vocation: childVoc,
           x: spawnX,
           y: spawnY,
-          wealth: Math.max(12, a.wealth * 0.16),
+          wealth: Math.max(10, a.wealth * 0.14),
           homeId: a.homeId,
         });
-        a.wealth *= 0.88;
+        a.wealth *= 0.9;
         a.childrenCount++;
         a.fertilityCooldown = TICKS_PER_YEAR * 3;
         newAgents.push(childAgent);
@@ -943,14 +982,13 @@ export function stepDemographics(world) {
     for (let j = i + 1; j < singles.length; j++) {
       const b = singles[j];
       if (b.married || !b.alive || a.sex === b.sex) continue;
-      if (a.dynastyId === b.dynastyId && rng.next() < 0.85) continue;
-      if (Math.abs(a.age - b.age) > 15) continue;
+      if (a.dynastyId === b.dynastyId && rng.next() < 0.88) continue;
+      if (Math.abs(a.age - b.age) > 14) continue;
 
       a.married = true;
       b.married = true;
       a.spouseId = b.id;
       b.spouseId = a.id;
-      // Merge household location toward wealthier partner's dry home
       if (b.wealth > a.wealth) {
         a.homeX = b.homeX;
         a.homeY = b.homeY;
@@ -971,22 +1009,21 @@ export function stepDemographics(world) {
 
   // Occasional pioneer / merchant immigrant family if population dips or harbor thrives
   const newLivingCount = pop + newAgents.length;
-  const pioneerProb = newLivingCount < 55 ? 0.16 : newLivingCount < 90 ? 0.045 : params.taxPolicy === 'mercantile' ? 0.015 : 0.008;
-  if (newLivingCount < 240 && rng.next() < pioneerProb) {
+  const pioneerProb = newLivingCount < 55 ? 0.15 : newLivingCount < 85 ? 0.04 : params.taxPolicy === 'mercantile' ? 0.012 : 0.005;
+  if (newLivingCount < targetCap * 0.95 && rng.next() < pioneerProb) {
     _spawnImmigrantPair(world);
   }
 
   // Prune dead agents from active array periodically (genealogy remains intact in DynastyManager!)
-  if (agents.length > 420) {
+  if (agents.length > 360) {
     world.agents = agents.filter((a) => a.alive);
   }
 }
 
-function _handleDeathAndInheritance(a, world, cause) {
+function _handleDeathAndInheritance(a, world, cause, agentById) {
   a.alive = false;
   const { agents, dynasties, buildings, terrain, rng, year } = world;
 
-  // Find dry hillside or ancestral plot for gravestone
   let gx = a.homeX + rng.range(-3.0, 3.0);
   let gy = a.homeY + rng.range(-3.0, 3.0);
   if (!terrain.inBounds(gx, gy) || terrain.waterDepth[terrain.idx(gx, gy)] > 0.08) {
@@ -996,24 +1033,22 @@ function _handleDeathAndInheritance(a, world, cause) {
   }
   dynasties.recordDeath(a.id, year, cause, gx, gy, a.wealth);
 
-  // Release spouse to remarry if young enough
   let heir = null;
   if (a.spouseId) {
-    const sp = agents.find((x) => x.id === a.spouseId && x.alive);
-    if (sp) {
+    const sp = agentById ? agentById.get(a.spouseId) : agents.find((x) => x.id === a.spouseId && x.alive);
+    if (sp && sp.alive) {
       sp.married = false;
       sp.spouseId = null;
       heir = sp;
     }
   }
 
-  // Prefer living child or same-dynasty kin as primary heir
   const personRec = dynasties.people.get(a.id);
   if (personRec && personRec.children.length > 0) {
     for (let k = 0; k < personRec.children.length; k++) {
       const cid = personRec.children[k];
-      const child = agents.find((x) => x.id === cid && x.alive);
-      if (child) {
+      const child = agentById ? agentById.get(cid) : agents.find((x) => x.id === cid && x.alive);
+      if (child && child.alive) {
         heir = child;
         break;
       }
@@ -1024,14 +1059,12 @@ function _handleDeathAndInheritance(a, world, cause) {
   }
 
   if (heir) {
-    // Estate tax differs by policy (Feudal preserves dynastic fortune; Georgist modestly redistributes)
-    const inheritRate = world.params.taxPolicy === 'feudal' ? 0.96 : world.params.taxPolicy === 'georgist' ? 0.72 : 0.85;
+    const inheritRate = world.params.taxPolicy === 'feudal' ? 0.97 : world.params.taxPolicy === 'georgist' ? 0.65 : 0.84;
     heir.wealth += a.wealth * inheritRate;
     if (buildings && buildings.transferOwnership) {
       buildings.transferOwnership(a.id, heir.id, heir.dynastyId);
     }
   } else {
-    // No living heir: owned buildings become abandoned and weather into ancestral ruins!
     if (buildings && buildings.markOwnerDeceased) {
       buildings.markOwnerDeceased(a.id, year);
     }
