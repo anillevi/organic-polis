@@ -100,6 +100,9 @@ export class World {
     this.market = { food: 1.0, fuel: 1.0, stone: 1.0, tools: 1.0 };
     this.chronicle = [];
     this.telemetry = [];
+    this.vignettes = []; // Human-scale clickable story vignettes [{ id, year, kind, title, text, x, y, dynastyId }]
+    this.nextVignetteId = 1;
+    this.lastVignetteYear = -10;
   }
 
   init() {
@@ -225,6 +228,159 @@ export class World {
     if (this.chronicle.length > 160) {
       this.chronicle.splice(1, 1);
     }
+    // Automatically elevate rare, human-scale historical moments into clickable Story Vignettes
+    if (type === 'infrastructure' && text.includes('Stone Arch Bridge')) {
+      this.emitVignette({ kind: 'bridge', title: 'The Stone Arch Opens', text, x, y, dynastyId });
+    } else if (type === 'landmark' && text.includes('Hill Citadel')) {
+      this.emitVignette({ kind: 'landmark', title: 'Citadel Raised Above the Valley', text, x, y, dynastyId });
+    } else if (type === 'flood' && text.includes('washed away')) {
+      this.emitVignette({ kind: 'flood', title: 'Waters Break the Crossing', text, x, y, dynastyId });
+    }
+  }
+
+  emitVignette({ kind = 'story', title, text, x, y, dynastyId = null, force = false }) {
+    if (!force && this.year - this.lastVignetteYear < 5.5) return null;
+    this.lastVignetteYear = this.year;
+    const v = {
+      id: this.nextVignetteId++,
+      year: Math.round(this.year * 10) / 10,
+      kind,
+      title,
+      text,
+      x: Math.round(x * 10) / 10,
+      y: Math.round(y * 10) / 10,
+      dynastyId,
+    };
+    this.vignettes.push(v);
+    if (this.vignettes.length > 24) this.vignettes.shift();
+    return v;
+  }
+
+  /** World-Touch Implement 1: Place a Crossroads Market Bell that bends desire paths & sparks a market square. */
+  placeMarketBell(wx, wy) {
+    if (!this.terrain.inBounds(wx, wy)) return null;
+    const idx = this.terrain.idx(wx, wy);
+    if (this.terrain.waterDepth[idx] > 0.12) return null;
+    const b = {
+      id: this.buildings.nextId++,
+      type: 'marketbell',
+      state: 'active',
+      x: wx,
+      y: wy,
+      angle: this.terrain.contourAngle(wx, wy),
+      radius: 1.55,
+      stories: 1,
+      dynastyId: null,
+      ownerId: null,
+      builtYear: Math.round(this.year * 10) / 10,
+      ruinedYear: null,
+      abandonedSince: null,
+      ruinIntegrity: 1.0,
+      overgrowth: 0.0,
+      buildProgress: 1.0,
+      label: `Crossroads Market Bell (Yr ${Math.floor(this.year)})`,
+    };
+    this.buildings.list.push(b);
+    this.landValue[idx] = Math.min(1.0, this.landValue[idx] + 0.45);
+    const msg = `A bronze Market Bell was hung at (${Math.round(wx)}, ${Math.round(wy)}). Caravans and foot trails are bending toward the new square.`;
+    this.addChronicle('wonder', msg, wx, wy, null);
+    this.emitVignette({ kind: 'bell', title: 'The Market Bell Rings', text: msg, x: wx, y: wy, force: true });
+    return b;
+  }
+
+  /** World-Touch Implement 2: Charter a Great Monument ('lighthouse' or 'abbey') built stage-by-stage by citizen carts. */
+  charterMonument(kind, wx, wy) {
+    if (!this.terrain.inBounds(wx, wy)) return null;
+    const idx = this.terrain.idx(wx, wy);
+    if (this.terrain.waterDepth[idx] > 0.12) return null;
+    const isLight = kind === 'lighthouse';
+    const b = {
+      id: this.buildings.nextId++,
+      type: isLight ? 'lighthouse' : 'abbey',
+      state: 'active',
+      x: wx,
+      y: wy,
+      angle: this.terrain.contourAngle(wx, wy),
+      radius: isLight ? 2.15 : 2.35,
+      stories: isLight ? 4 : 3,
+      dynastyId: null,
+      ownerId: null,
+      builtYear: Math.round(this.year * 10) / 10,
+      ruinedYear: null,
+      abandonedSince: null,
+      ruinIntegrity: 1.0,
+      overgrowth: 0.0,
+      buildProgress: 0.12, // Physically raised to 1.0 by citizen ox-carts!
+      label: isLight ? `Great Estuary Lighthouse` : `Hilltop Stone Abbey`,
+    };
+    this.buildings.list.push(b);
+    const msg = isLight
+      ? `Foundations laid for the Great Estuary Lighthouse. Ox-carts are hauling cut stone to raise the beacon.`
+      : `Foundations laid for the Hilltop Stone Abbey. Masons and woodcutters are converging to raise its arches.`;
+    this.addChronicle('wonder', msg, wx, wy, null);
+    this.emitVignette({ kind: 'wonder', title: isLight ? 'Lighthouse Chartered' : 'Abbey Chartered', text: msg, x: wx, y: wy, force: true });
+    return b;
+  }
+
+  /** World-Touch Implement 3: Seed an Ancient Grove restoring lush timber & fertile soil around (wx, wy). */
+  seedAncientGrove(wx, wy) {
+    const s = this.terrain.size;
+    const cx = Math.round(wx);
+    const cy = Math.round(wy);
+    let planted = 0;
+    for (let dy = -7; dy <= 7; dy++) {
+      const ny = cy + dy;
+      if (ny < 1 || ny >= s - 1) continue;
+      for (let dx = -7; dx <= 7; dx++) {
+        const nx = cx + dx;
+        if (nx < 1 || nx >= s - 1) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > 7.2) continue;
+        const idx = ny * s + nx;
+        if (this.terrain.waterDepth[idx] > 0.06) continue;
+        const boost = (1 - d / 7.5);
+        this.terrain.forest[idx] = Math.min(0.96, this.terrain.forest[idx] + boost * 0.65);
+        this.terrain.fertility[idx] = Math.min(0.98, this.terrain.fertility[idx] + boost * 0.35);
+        planted++;
+      }
+    }
+    if (planted > 0) {
+      this.addChronicle('ecology', `An Ancient Grove took root near (${cx}, ${cy}), healing the valley soil.`, wx, wy, null);
+    }
+    return planted > 0;
+  }
+
+  /** World-Touch Implement 4: Raise a Stone Causeway across shallow water or marsh so footpaths & carts can cross. */
+  raiseStoneCauseway(wx, wy) {
+    const s = this.terrain.size;
+    const cx = Math.round(wx);
+    const cy = Math.round(wy);
+    const targetElev = this.terrain.effectiveSeaLevel + 0.95;
+    let raised = 0;
+    for (let dy = -3; dy <= 3; dy++) {
+      const ny = cy + dy;
+      if (ny < 2 || ny >= s - 2) continue;
+      for (let dx = -3; dx <= 3; dx++) {
+        const nx = cx + dx;
+        if (nx < 2 || nx >= s - 2) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > 3.2) continue;
+        const idx = ny * s + nx;
+        const lift = (1 - d / 3.5);
+        if (this.terrain.elevation[idx] < targetElev) {
+          this.terrain.elevation[idx] = this.terrain.elevation[idx] * (1 - lift) + targetElev * lift;
+          this.terrain.riverDepth[idx] = Math.max(0, this.terrain.riverDepth[idx] * (1 - lift));
+          this.roads.wear[idx] = Math.max(this.roads.wear[idx], 26 * lift);
+          raised++;
+        }
+      }
+    }
+    this.terrain._computeSlope();
+    this.terrain.updateWaterAndClimate(this.params, this.tick);
+    if (raised > 0) {
+      this.addChronicle('infrastructure', `A raised stone causeway emerged at (${cx}, ${cy}), opening a dry crossing.`, wx, wy, null);
+    }
+    return raised > 0;
   }
 
   step(ticks = 1) {
@@ -417,6 +573,9 @@ export class World {
     w.market = { ...this.market };
     w.chronicle = this.chronicle.map((c) => ({ ...c }));
     w.telemetry = this.telemetry.map((t) => ({ ...t }));
+    w.vignettes = this.vignettes.map((v) => ({ ...v }));
+    w.nextVignetteId = this.nextVignetteId;
+    w.lastVignetteYear = this.lastVignetteYear;
     return w;
   }
 
@@ -444,6 +603,9 @@ export class World {
       market: { ...this.market },
       chronicle: this.chronicle.map((c) => ({ ...c })),
       telemetry: this.telemetry.map((t) => ({ ...t })),
+      vignettes: this.vignettes.map((v) => ({ ...v })),
+      nextVignetteId: this.nextVignetteId,
+      lastVignetteYear: this.lastVignetteYear,
     };
   }
 
@@ -469,6 +631,9 @@ export class World {
     w.market = { ...data.market };
     w.chronicle = data.chronicle.map((c) => ({ ...c }));
     w.telemetry = data.telemetry.map((t) => ({ ...t }));
+    w.vignettes = (data.vignettes || []).map((v) => ({ ...v }));
+    w.nextVignetteId = data.nextVignetteId || 1;
+    w.lastVignetteYear = data.lastVignetteYear ?? -10;
     return w;
   }
 }

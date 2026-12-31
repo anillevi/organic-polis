@@ -596,16 +596,41 @@ function _assignNextTrip(a, world, marketAnchor) {
     return;
   }
 
-  // Otherwise choose a resource / market / quarry trip based on vocation
-  let tx = marketAnchor.x + rng.range(-7, 7);
-  let ty = marketAnchor.y + rng.range(-7, 7);
+  // 1) If a Great Monument (Lighthouse / Abbey) is under construction, masons/woodcutters/merchants haul stone & timber there!
+  const buildSite = buildings && buildings.getActiveConstructionSite ? buildings.getActiveConstructionSite() : null;
+  if (
+    buildSite &&
+    (a.vocation === 'mason' || a.vocation === 'woodcutter' || a.vocation === 'merchant' || a.vocation === 'farmer') &&
+    rng.next() < 0.36
+  ) {
+    a.tripType = 'build';
+    a.mode = 'cart';
+    a.targetX = buildSite.x;
+    a.targetY = buildSite.y;
+    a.waypoints = sharedPathFinder.findPath(terrain, roads, a.x, a.y, buildSite.x, buildSite.y, false, 160);
+    return;
+  }
+
+  // 2) Placed Market Bells & Completed Lighthouses organically attract trade caravans and bend desire paths!
+  const attractors = buildings && buildings.getTradeAttractors ? buildings.getTradeAttractors() : [];
+  let tradeGoal = marketAnchor;
+  if (attractors.length > 0 && rng.next() < 0.62) {
+    tradeGoal = rng.pick(attractors);
+  }
+
+  let tx = tradeGoal.x + rng.range(-5, 5);
+  let ty = tradeGoal.y + rng.range(-5, 5);
   let mode = 'foot';
   let tripType = 'gather';
 
   if (a.vocation === 'merchant') {
     tripType = 'market';
-    // Travel between piers, workshops, or market center
-    if (roads && roads.piers.length > 0 && rng.next() < 0.45) {
+    if (attractors.length > 0 && rng.next() < 0.5) {
+      const att = rng.pick(attractors);
+      tx = att.x + rng.range(-2, 2);
+      ty = att.y + rng.range(-2, 2);
+      mode = 'cart';
+    } else if (roads && roads.piers.length > 0 && rng.next() < 0.45) {
       const pier = rng.pick(roads.piers);
       tx = pier.x;
       ty = pier.y;
@@ -722,6 +747,14 @@ function _resolveTripArrival(a, world, harvestMult, droughtMult, marketAnchor) {
   let fuel = 0;
   let stone = 0;
   let tools = 0;
+
+  if (a.tripType === 'build' && buildings && buildings.contributeToMonument) {
+    if (buildings.contributeToMonument(a.x, a.y, 0.045, world)) {
+      a.wealth += 4.2;
+      if (world.landValue) world.landValue[idx] = Math.min(1.0, world.landValue[idx] + 0.04);
+    }
+    return { food: 0, fuel: 0, stone: 0.4, tools: 0 };
+  }
 
   if (a.tripType === 'quarry' && buildings && buildings.quarryRuinNear) {
     const salvaged = buildings.quarryRuinNear(a.x, a.y, 4.5);

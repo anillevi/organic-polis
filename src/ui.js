@@ -20,6 +20,7 @@ export function describeErrand(a) {
   if (a.mode === 'boat') return 'Sailing estuary trade & fishing waters';
   if (a.tripType === 'migrate') return 'Relocating uphill away from floodwaters';
   if (a.tripType === 'quarry') return 'Quarrying reusable stone from ancient ruins';
+  if (a.tripType === 'build') return 'Hauling cut stone & timber to a chartered monument';
   if (a.tripType === 'market') return a.mode === 'cart' ? 'Hauling goods by ox-cart to market' : 'Trading provisions in the town square';
   if (a.tripType === 'commute') return 'Returning home along worn lanes';
   const map = {
@@ -41,14 +42,12 @@ export function buildAppShell(rootEl) {
       <div class="brand">
         <div class="brand-emblem" aria-hidden="true">OP</div>
         <h1>Organic Polis</h1>
-      </div>
-
-      <div class="ledger-strip" id="ledger-strip" aria-label="City ledger">
-        <div class="ledger-pill"><span class="ledger-label">Pop</span><strong id="led-pop">0</strong></div>
-        <div class="ledger-pill"><span class="ledger-label">Houses</span><strong id="led-bld">0</strong></div>
-        <div class="ledger-pill"><span class="ledger-label">Dynasties</span><strong id="led-dyn">0</strong></div>
-        <div class="ledger-pill"><span class="ledger-label">Bridges</span><strong id="led-brg">0</strong></div>
-        <div class="ledger-pill"><span class="ledger-label">Gini</span><strong id="led-gini">0.00</strong></div>
+        <div class="ledger-strip" id="ledger-strip" aria-label="City ledger" style="margin-left:6px;">
+          <div class="ledger-pill"><span class="ledger-label">Pop</span><strong id="led-pop">0</strong></div>
+          <div class="ledger-pill"><span class="ledger-label">Houses</span><strong id="led-bld">0</strong></div>
+          <div class="ledger-pill"><span class="ledger-label">Dynasties</span><strong id="led-dyn">0</strong></div>
+          <div class="ledger-pill"><span class="ledger-label">Gini</span><strong id="led-gini">0.00</strong></div>
+        </div>
       </div>
 
       <div class="topbar-group">
@@ -66,18 +65,20 @@ export function buildAppShell(rootEl) {
           <button data-speed="50">50x</button>
         </div>
 
-        <button class="btn" id="btn-section-zoom" title="Drag a box on the map to zoom into any neighborhood or district (or hold Z + drag)">Zoom Section</button>
-        <button class="btn btn-fork" id="btn-fork">Fork Parallel Timeline</button>
-        <button class="btn" id="btn-cam-lock" style="display:none;" title="Sync pan, orbit & zoom between Universe A and Universe B">Cam Lock: ON</button>
-        <button class="btn" id="btn-new-seed" title="Generate a fresh procedural watershed valley">New Valley</button>
-        <button class="btn" id="btn-toggle-sidebar" title="Show or hide Variables & Chronicle sidebar">Controls</button>
+        <button class="btn" id="btn-implements" title="Place Market Bells, Charter Lighthouses or Abbeys, Seed Groves & Raise Causeways">Implements</button>
+        <button class="btn" id="btn-section-zoom" title="Drag a box on the map to zoom into any neighborhood or district">Zoom Section</button>
+        <button class="btn btn-fork" id="btn-fork">Parallel Fork</button>
+        <button class="btn" id="btn-cam-lock" style="display:none;" title="Sync camera between Universe A and Universe B">Cam Lock: ON</button>
+        <button class="btn" id="btn-toggle-sidebar" title="Open Decrees, Climate Sliders, Dynasties & Chronicle">Decrees</button>
+        <button class="btn" id="btn-sound" title="Toggle Zoom-Reactive Coastal & Hearth Soundscape">Sound: OFF</button>
+        <button class="btn" id="btn-new-seed" title="Generate a fresh procedural watershed valley">New</button>
       </div>
     </header>
 
     <div class="workspace">
-      <aside class="side-panel" id="side-panel">
+      <aside class="side-panel collapsed" id="side-panel">
         <div class="panel-tabs" role="tablist">
-          <button class="panel-tab active" data-tab="controls" role="tab" aria-selected="true">Variables</button>
+          <button class="panel-tab active" data-tab="controls" role="tab" aria-selected="true">Decrees</button>
           <button class="panel-tab" data-tab="dynasties" role="tab" aria-selected="false">Dynasties</button>
           <button class="panel-tab" data-tab="chronicle" role="tab" aria-selected="false">Chronicle</button>
         </div>
@@ -103,15 +104,42 @@ export function buildAppShell(rootEl) {
           </div>
         </section>
 
+        <div class="curtain-divider" id="curtain-divider" title="Drag left or right to wipe between Universe A and Universe B">
+          <div class="curtain-handle">⇄</div>
+        </div>
+        <div class="curtain-labels" id="curtain-labels">
+          <div class="universe-badge" style="position:static;"><span class="universe-dot a"></span><span class="universe-title" id="curtain-lbl-a">Universe A (Baseline)</span></div>
+          <div class="universe-badge" style="position:static;"><span class="universe-dot b"></span><span class="universe-title" id="curtain-lbl-b">Universe B (Counterfactual)</span></div>
+        </div>
+
+        <div class="implements-tray" id="implements-tray" role="toolbar" aria-label="World-Touch Implements">
+          <button class="implement-chip" data-tool="marketbell" title="Hang a crossroads bell — desire paths & market stalls organically converge here">Market Bell</button>
+          <button class="implement-chip" data-tool="lighthouse" title="Charter a Coastal Lighthouse — ox-carts haul stone over years until its beam lights the bay">Lighthouse</button>
+          <button class="implement-chip" data-tool="abbey" title="Charter a Hilltop Stone Abbey built stage-by-stage by masons">Stone Abbey</button>
+          <button class="implement-chip" data-tool="grove" title="Seed a lush Ancient Grove & restore valley soil fertility">Seed Grove</button>
+          <button class="implement-chip" data-tool="causeway" title="Raise a dry stone causeway across shallow water so footpaths can cross">Causeway</button>
+          <button class="btn btn-sm" id="btn-close-implements">Done</button>
+        </div>
+
         <div class="camera-mode-banner" id="camera-mode-banner">
           <span id="camera-mode-text">Drag a box over any neighborhood to zoom in</span>
           <button class="btn btn-sm" id="btn-exit-cam-mode">Done</button>
         </div>
 
+        <div class="vignette-toast" id="vignette-toast" role="status" aria-live="polite">
+          <div class="vignette-head">
+            <span class="vignette-kicker" id="vig-kicker">Year 42 · Living Chronicle</span>
+            <button class="btn btn-sm" id="btn-dismiss-vig" style="padding:1px 6px;" aria-label="Dismiss story">✕</button>
+          </div>
+          <div class="vignette-title" id="vig-title">The Market Bell Rings</div>
+          <div class="vignette-text" id="vig-text">Click to swoop camera to this moment.</div>
+        </div>
+
         <div class="divergence-hud" id="divergence-hud" aria-live="polite">
           <div class="divergence-header">
             <span class="divergence-title" id="divergence-title">Parallel Divergence (Forked Yr 0)</span>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btn-wipe-mode" title="Toggle between Side-by-Side Split and Single-Canvas Draggable Curtain Wipe">Curtain Wipe</button>
               <button class="btn btn-sm" id="btn-promote-a" title="Promote Universe A back to full-screen">Promote A</button>
               <button class="btn btn-sm" id="btn-promote-b" title="Promote Universe B back to full-screen">Promote B</button>
             </div>
@@ -120,14 +148,14 @@ export function buildAppShell(rootEl) {
         </div>
 
         <div class="lens-bar" id="lens-bar">
-          <span class="lens-label">X-Ray</span>
+          <span class="lens-label">Lens</span>
           ${LENS_OPTIONS.map((l, i) => `<button class="btn btn-sm${i === 0 ? ' active' : ''}" data-lens="${l.id}">${l.label}</button>`).join('')}
-          <span class="lens-label" style="margin-left:5px;">Cam</span>
-          <button class="btn btn-sm" id="btn-zoom-in" title="Zoom in closely (+)">+</button>
-          <button class="btn btn-sm" id="btn-zoom-out" title="Zoom out (-)">−</button>
+          <span class="lens-label" style="margin-left:4px;">Cam</span>
+          <button class="btn btn-sm" id="btn-zoom-in" title="Zoom in (+)">+</button>
+          <button class="btn btn-sm" id="btn-zoom-out" title="Zoom out (−)">−</button>
           <button class="btn btn-sm" id="btn-orbit-left" title="Orbit left (Q)">↺</button>
           <button class="btn btn-sm" id="btn-orbit-right" title="Orbit right (E)">↻</button>
-          <button class="btn btn-sm" id="btn-tilt" title="Toggle 2.5D Diorama vs Top-Down Atlas">2.5D</button>
+          <button class="btn btn-sm" id="btn-tilt" title="Toggle 2.5D vs Top-Down">2.5D</button>
           <button class="btn btn-sm" id="btn-daynight" title="Toggle Daylight vs Day-Night Cycle">Day</button>
         </div>
 
@@ -442,7 +470,16 @@ function _renderHouseholdDossier(app, panel, header, body) {
   const elev = w.terrain.elevation[idx].toFixed(1);
   const lv = Math.round(w.landValue[idx] * 100);
   const risk = Math.round(w.terrain.floodRisk[idx] * 100);
-  const spriteUri = b.state !== 'active' ? SPRITE_URIS.ruin : (SPRITE_URIS[b.type] || SPRITE_URIS.hut);
+  const wonderFallback = {
+    lighthouse: SPRITE_URIS.citadel,
+    abbey: SPRITE_URIS.manor,
+    marketbell: SPRITE_URIS.aqueduct,
+  };
+  const spriteUri = b.state !== 'active'
+    ? SPRITE_URIS.ruin
+    : (SPRITE_URIS[b.type] || wonderFallback[b.type] || SPRITE_URIS.hut);
+  const isBuildingWonder = typeof b.buildProgress === 'number' && b.buildProgress < 1;
+  const buildPct = typeof b.buildProgress === 'number' ? Math.round(b.buildProgress * 100) : 100;
 
   // Find living residents tied to this homestead (by homeId or living within 3.2 units)
   const residents = w.agents.filter(
@@ -454,7 +491,7 @@ function _renderHouseholdDossier(app, panel, header, body) {
       ${dyn ? `<span class="crest-shield" style="background:${dyn.crestColor}; width:20px; height:24px;"></span>` : ''}
       <div>
         <h2 class="dossier-name">${b.label}</h2>
-        <div class="dossier-motto">${spec.name} · ${b.state === 'active' ? `${b.stories} Story · Est. Yr ${Math.floor(b.builtYear)}` : b.state === 'sunken' ? `Sunken Ruin (Yr ${Math.floor(b.ruinedYear || 0)})` : `Overgrown Ruin (Yr ${Math.floor(b.ruinedYear || 0)})`}</div>
+        <div class="dossier-motto">${spec.name} · ${b.state === 'active' ? (isBuildingWonder ? `Under Construction (${buildPct}%) · Chartered Yr ${Math.floor(b.builtYear)}` : `${b.stories} Story · Est. Yr ${Math.floor(b.builtYear)}`) : b.state === 'sunken' ? `Sunken Ruin (Yr ${Math.floor(b.ruinedYear || 0)})` : `Overgrown Ruin (Yr ${Math.floor(b.ruinedYear || 0)})`}</div>
       </div>
     </div>
     <button class="btn btn-sm" id="btn-close-dossier" aria-label="Close">✕</button>
@@ -464,8 +501,16 @@ function _renderHouseholdDossier(app, panel, header, body) {
   body.innerHTML = `
     <div class="hero-scene-card ${b.state === 'sunken' ? 'sunken' : ''}">
       <img class="hero-scene-img" src="${spriteUri}" alt="${b.label}"/>
+      ${isBuildingWonder ? `
+        <div style="width:100%; margin-top:4px;">
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--brass-bright); margin-bottom:3px;">
+            <span>Stone &amp; Timber Deliveries</span>
+            <span style="font-family:var(--font-mono);">${buildPct}%</span>
+          </div>
+          <div class="stat-bar-track" style="height:6px;"><div class="stat-bar-fill" style="width:${buildPct}%; background:linear-gradient(90deg, #b88b3a, #f3d284);"></div></div>
+        </div>` : ''}
       <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
-        <button class="btn btn-sm active" id="btn-zoom-house">Zoom Into Household (6.5x)</button>
+        <button class="btn btn-sm active" id="btn-zoom-house">Zoom Into Landmark (6.5x)</button>
         <button class="btn btn-sm" id="btn-zoom-valley">Valley Overview</button>
         ${dyn ? `<button class="btn btn-sm" id="btn-open-dyn">House ${dyn.surname} Tree →</button>` : ''}
       </div>
@@ -484,7 +529,7 @@ function _renderHouseholdDossier(app, panel, header, body) {
         <span style="font-family:var(--font-mono); font-size:10px;">${residents.length} living</span>
       </div>
       ${residents.length === 0
-        ? `<div style="font-size:12px; color:var(--text-muted);">${b.state === 'active' ? 'No residents currently registered at this parcel.' : `Abandoned structure (${Math.round(b.ruinIntegrity * 100)}% quarriable stone remaining).`}</div>`
+        ? `<div style="font-size:12px; color:var(--text-muted);">${b.state === 'active' ? (isBuildingWonder ? 'Citizen ox-carts are actively hauling cut stone and timber up to raise this monument.' : spec.isWonder ? 'Civic landmark open to every citizen and guild caravan in the valley.' : 'No residents currently registered at this parcel.') : `Abandoned structure (${Math.round(b.ruinIntegrity * 100)}% quarriable stone remaining).`}</div>`
         : `<div style="display:flex; flex-direction:column; gap:7px;">
             ${residents.slice(0, 8).map((a) => `
               <div class="resident-row">

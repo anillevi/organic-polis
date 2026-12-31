@@ -18,6 +18,7 @@ const MODULES = [
   'sim/agents.js',
   'sim/engine.js',
   'src/assets.js',
+  'src/audio.js',
   'src/renderer.js',
   'src/ui.js',
   'src/app.js',

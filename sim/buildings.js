@@ -15,17 +15,20 @@
  */
 
 export const BUILDING_SPECS = {
-  hut:       { name: 'Thatched Hut',         radius: 1.32, baseCost: 22,  maxStories: 1 },
-  farm:      { name: 'Terraced Farmstead',   radius: 1.85, baseCost: 28,  maxStories: 1 },
-  lodge:     { name: 'Timber Lodge',         radius: 1.48, baseCost: 26,  maxStories: 1 },
-  watermill: { name: 'River Watermill',      radius: 1.62, baseCost: 48,  maxStories: 2 },
-  workshop:  { name: 'Guild Workshop',       radius: 1.58, baseCost: 52,  maxStories: 2 },
-  townhouse: { name: 'Guild Townhouse',      radius: 1.42, baseCost: 70,  maxStories: 4 },
-  warehouse: { name: 'Harbor Warehouse',     radius: 1.82, baseCost: 68,  maxStories: 2 },
-  manor:     { name: 'Walled Manor Estate',  radius: 2.38, baseCost: 115, maxStories: 2 },
-  citadel:   { name: 'Hill Citadel',         radius: 2.65, baseCost: 185, maxStories: 4 },
-  seawall:   { name: 'Coastal Seawall Dike', radius: 1.45, baseCost: 36,  maxStories: 1 },
-  aqueduct:  { name: 'Civic Well & Aqueduct',radius: 1.52, baseCost: 24,  maxStories: 1 },
+  hut:        { name: 'Thatched Hut',          radius: 1.32, baseCost: 22,  maxStories: 1 },
+  farm:       { name: 'Terraced Farmstead',    radius: 1.85, baseCost: 28,  maxStories: 1 },
+  lodge:      { name: 'Timber Lodge',          radius: 1.48, baseCost: 26,  maxStories: 1 },
+  watermill:  { name: 'River Watermill',       radius: 1.62, baseCost: 48,  maxStories: 2 },
+  workshop:   { name: 'Guild Workshop',        radius: 1.58, baseCost: 52,  maxStories: 2 },
+  townhouse:  { name: 'Guild Townhouse',       radius: 1.42, baseCost: 70,  maxStories: 4 },
+  warehouse:  { name: 'Harbor Warehouse',      radius: 1.82, baseCost: 68,  maxStories: 2 },
+  manor:      { name: 'Walled Manor Estate',   radius: 2.38, baseCost: 115, maxStories: 2 },
+  citadel:    { name: 'Hill Citadel',          radius: 2.65, baseCost: 185, maxStories: 4 },
+  seawall:    { name: 'Coastal Seawall Dike',  radius: 1.45, baseCost: 36,  maxStories: 1 },
+  aqueduct:   { name: 'Civic Well & Aqueduct', radius: 1.52, baseCost: 24,  maxStories: 1 },
+  marketbell: { name: 'Crossroads Market Bell',radius: 1.55, baseCost: 0,   maxStories: 1, isWonder: true },
+  lighthouse: { name: 'Coastal Great Lighthouse', radius: 2.15, baseCost: 0, maxStories: 4, isWonder: true },
+  abbey:      { name: 'Hilltop Stone Abbey',   radius: 2.35, baseCost: 0,   maxStories: 3, isWonder: true },
 };
 
 export class BuildingManager {
@@ -45,6 +48,49 @@ export class BuildingManager {
 
   getMarketCenter() {
     return this.marketCenter;
+  }
+
+  getTradeAttractors() {
+    const out = [];
+    for (let i = 0; i < this.list.length; i++) {
+      const b = this.list[i];
+      if (b.state === 'active' && (b.type === 'marketbell' || (b.type === 'lighthouse' && (b.buildProgress ?? 1) >= 1))) {
+        out.push(b);
+      }
+    }
+    return out;
+  }
+
+  getActiveConstructionSite() {
+    for (let i = 0; i < this.list.length; i++) {
+      const b = this.list[i];
+      if (b.state === 'active' && typeof b.buildProgress === 'number' && b.buildProgress < 1.0) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  contributeToMonument(x, y, amount, world) {
+    for (let i = 0; i < this.list.length; i++) {
+      const b = this.list[i];
+      if (b.state !== 'active' || typeof b.buildProgress !== 'number' || b.buildProgress >= 1.0) continue;
+      if (Math.hypot(b.x - x, b.y - y) <= 6.5) {
+        const prev = b.buildProgress;
+        b.buildProgress = Math.min(1.0, b.buildProgress + amount);
+        if (prev < 1.0 && b.buildProgress >= 1.0) {
+          const title = b.type === 'lighthouse' ? 'The Great Beacon Lit' : 'The Hilltop Abbey Dedicated';
+          const text =
+            b.type === 'lighthouse'
+              ? `After years of carting stone, citizens lit the ${b.label}. Its golden beam now guides estuary ships home.`
+              : `Masons laid the keystone of the ${b.label}, bringing shelter, scholarship, and health to the valley.`;
+          world.addChronicle('wonder', text, b.x, b.y, null);
+          if (world.emitVignette) world.emitVignette({ kind: 'wonder', title, text, x: b.x, y: b.y, force: true });
+        }
+        return true;
+      }
+    }
+    return false;
   }
 
   findNearestRuin(x, y, maxDist = 28) {
@@ -77,7 +123,6 @@ export class BuildingManager {
   }
 
   transferOwnership(oldOwnerId, newOwnerId, newDynastyId) {
-    // Count how many properties the heir already manages (prevent single-person 99-building hoarding)
     let heirCount = 0;
     for (let i = 0; i < this.list.length; i++) {
       if (this.list[i].state === 'active' && this.list[i].ownerId === newOwnerId) heirCount++;
@@ -90,7 +135,6 @@ export class BuildingManager {
           b.dynastyId = newDynastyId;
           heirCount++;
         } else {
-          // Excess unmaintained estate becomes abandoned and can weather into a ruin
           b.ownerId = null;
           b.abandonedSince = null;
         }
@@ -109,21 +153,21 @@ export class BuildingManager {
   }
 
   /**
-   * Checks continuous non-overlap against active buildings & prevents blocking road centers.
+   * Checks continuous non-overlap with generous breathing room so neighborhoods
+   * retain sunlit meadows, garden yards, and forest corridors between districts.
    */
   _isSpotClear(x, y, radius, terrain, roads, allowWaterEdge = false) {
     if (!terrain.inBounds(x, y)) return false;
     const idx = terrain.idx(x, y);
     if (!allowWaterEdge && terrain.waterDepth[idx] > 0.05) return false;
-    if (terrain.slope[idx] > 0.85) return false;
-    // Do not build directly on top of high-traffic road centerlines
-    if (roads && roads.wear[idx] > 16) return false;
+    if (terrain.slope[idx] > 0.82) return false;
+    if (roads && roads.wear[idx] > 14) return false;
     if (roads && roads.hasBridgeNear(x, y)) return false;
 
     for (let i = 0; i < this.list.length; i++) {
       const b = this.list[i];
       if (b.state === 'ruin' && b.ruinIntegrity < 0.2) continue;
-      const minGap = b.radius + radius + 0.52;
+      const minGap = b.radius + radius + 1.05;
       const dx = b.x - x;
       const dy = b.y - y;
       if (dx * dx + dy * dy < minGap * minGap) return false;
@@ -262,8 +306,14 @@ export class BuildingManager {
           continue;
         }
 
-        // Abandoned building weathering (if owner died without heir > 6 years ago)
-        if (b.ownerId === null && b.type !== 'seawall' && b.type !== 'aqueduct') {
+        // Abandoned building weathering (civic infrastructure & player wonders never decay from lack of private owner)
+        const isCivic =
+          b.type === 'seawall' ||
+          b.type === 'aqueduct' ||
+          b.type === 'marketbell' ||
+          b.type === 'lighthouse' ||
+          b.type === 'abbey';
+        if (b.ownerId === null && !isCivic) {
           if (!b.abandonedSince) b.abandonedSince = year;
           if (year - b.abandonedSince > 5.5) {
             b.state = 'ruin';
@@ -476,7 +526,7 @@ export class BuildingManager {
       } else if (a.wealth > 210 && activeCount > 24 && this._countType('citadel') < 4 && rng.next() < 0.25) {
         desiredType = 'citadel';
         preferHigh = true;
-      } else if (activeCount >= 190) {
+      } else if (activeCount >= 122) {
         continue;
       } else if (params.taxPolicy === 'georgist' && a.wealth > 62 && rng.next() < 0.65) {
         desiredType = 'townhouse';

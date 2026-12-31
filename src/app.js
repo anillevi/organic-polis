@@ -1,31 +1,52 @@
 /**
- * Organic Polis — Application Bootstrap, Smooth Camera Flight, Citizen Follow-Cam,
- * District Section Box-Zoom, and 60fps Single / Split-Screen Loop
+ * Organic Polis — Cinema-First Application Controller
+ * Integrates:
+ * - Unobstructed 90% sunlit living world with Semantic Zoom LOD
+ * - Tactile World-Touch Implements (Market Bell, Coastal Lighthouse, Hilltop Abbey, Ancient Grove, Stone Causeway)
+ * - Zoom-Reactive Procedural Web Audio Soundscape
+ * - Clickable Human-Scale Story Vignettes
+ * - Parallel Universe Side-by-Side Split AND Single-Canvas Draggable Curtain Wipe
+ * - Household Close-Up Zoom, Citizen Follow-Cam & District Section Box-Zoom
  */
 
 import { World, AB_EXPERIMENTS, TICKS_PER_YEAR, BUILDING_SPECS, VOCATION_LABELS } from '../sim/index.js';
 import { TerrariumRenderer, createCamera } from './renderer.js';
 import { buildAppShell, renderSidePanel, renderDossier, updateLiveHUD, describeErrand } from './ui.js';
 import { loadGameAssets, SPRITE_URIS, PORTRAIT_URIS } from './assets.js';
+import { SoundscapeEngine } from './audio.js';
 
 export class OrganicPolisApp {
   constructor(rootEl) {
     this.rootEl = rootEl;
     this.seed = 1337;
     this.worldA = new World(this.seed).init();
-    // Pre-warm 22 years so the village opens lush, lively, with cottages, townhouses, bridges & desire paths!
-    this.worldA.step(TICKS_PER_YEAR * 22);
+    // Pre-warm 24 years so the valley opens alive with coastal cottages, bridges, & desire paths
+    this.worldA.step(TICKS_PER_YEAR * 24);
     this.worldB = null;
 
     this.splitMode = false;
+    this.curtainMode = false;
+    this.curtainRatio = 0.5;
     this.cameraLock = true;
     this.activeDeckTarget = 'B';
     this.activeTab = 'controls';
     this.lens = 'normal';
-    this.dayNight = false; // Bright sunlit coastal daylight by default (toggleable!)
+    this.dayNight = false;
+
+    // Tactile World-Touch Implements & Soundscape
+    this.activeImplement = null; // null | 'marketbell' | 'lighthouse' | 'abbey' | 'grove' | 'causeway'
+    this.sound = new SoundscapeEngine();
+
+    // Story Vignette Toast state
+    this.lastSeenVignetteIdA = this.worldA.vignettes.length
+      ? this.worldA.vignettes[this.worldA.vignettes.length - 1].id
+      : 0;
+    this.lastSeenVignetteIdB = 0;
+    this.activeVignette = null;
+    this._vignetteHideAt = 0;
 
     // Selection & Inspector states
-    this.dossierMode = null; // null | 'household' | 'citizen' | 'dynasty' | 'district'
+    this.dossierMode = null;
     this.inspectPane = 'A';
     this.selectedDynastyId = null;
     this.selectedBuildingId = null;
@@ -42,7 +63,7 @@ export class OrganicPolisApp {
 
     this.camA = createCamera();
     this.camB = createCamera();
-    this.camTarget = null; // Smooth camera fly-to target { cx, cy, zoom }
+    this.camTarget = null;
 
     buildAppShell(rootEl);
 
@@ -52,11 +73,10 @@ export class OrganicPolisApp {
     this.rendererB = new TerrariumRenderer(this.canvasB);
 
     this.resetValleyCamera(true);
-
-    // Load illustrated Nano Banana WebP sprites asynchronously (instant from inline data URIs)
     loadGameAssets(() => {});
 
     this._bindGlobalControls();
+    this._bindCurtainDrag();
     this._bindCanvasInteraction(this.canvasA, 'A');
     this._bindCanvasInteraction(this.canvasB, 'B');
 
@@ -73,7 +93,7 @@ export class OrganicPolisApp {
   resetValleyCamera(instant = false) {
     this.followAgentId = null;
     const mc = this.worldA.buildings.getMarketCenter();
-    const target = { cx: mc.x, cy: mc.y + 2, zoom: 1.85 };
+    const target = { cx: mc.x, cy: mc.y + 3, zoom: 1.65 };
     if (instant) {
       this.camA.cx = target.cx;
       this.camA.cy = target.cy;
@@ -94,7 +114,7 @@ export class OrganicPolisApp {
     dst.pitch = src.pitch;
   }
 
-  focusCameraOn(wx, wy, targetZoom = 4.2) {
+  focusCameraOn(wx, wy, targetZoom = 4.5) {
     this.followAgentId = null;
     this.camTarget = {
       cx: Math.max(6, Math.min(122, wx)),
@@ -110,11 +130,9 @@ export class OrganicPolisApp {
     if (!b) return;
     this.inspectPane = paneKey;
     this.selectedBuildingId = b.id;
-    this.selectedDynastyId = b.dynastyId || this.selectedDynastyId;
+    this.selectedDynastyId = b.dynastyId || null;
     this.dossierMode = 'household';
-    if (zoomIn) {
-      this.focusCameraOn(b.x, b.y, 6.2);
-    }
+    if (zoomIn) this.focusCameraOn(b.x, b.y, 6.2);
     renderDossier(this);
   }
 
@@ -172,11 +190,53 @@ export class OrganicPolisApp {
     if (this.activeTab === 'dynasties') renderSidePanel(this);
   }
 
+  setImplement(toolId) {
+    this.activeImplement = this.activeImplement === toolId ? null : toolId;
+    if (this.activeImplement) this.toggleSectionZoomMode(false);
+    document.querySelectorAll('.implement-chip').forEach((el) => {
+      el.classList.toggle('active', el.dataset.tool === this.activeImplement);
+    });
+    document.getElementById('pane-a')?.classList.toggle('section-mode', !!this.activeImplement || this.sectionZoomMode);
+    document.getElementById('pane-b')?.classList.toggle('section-mode', !!this.activeImplement || this.sectionZoomMode);
+    this._updateCameraModeBanner();
+  }
+
+  applyImplementAt(world, wx, wy) {
+    const tool = this.activeImplement;
+    if (!tool || !world) return false;
+    let ok = false;
+    if (tool === 'marketbell') {
+      ok = !!world.placeMarketBell(wx, wy);
+      if (ok) this.sound.playBell(523.25);
+    } else if (tool === 'lighthouse') {
+      ok = !!world.charterMonument('lighthouse', wx, wy);
+      if (ok) this.sound.playStonePlace();
+    } else if (tool === 'abbey') {
+      ok = !!world.charterMonument('abbey', wx, wy);
+      if (ok) this.sound.playStonePlace();
+    } else if (tool === 'grove') {
+      ok = world.seedAncientGrove(wx, wy);
+      if (ok) this.sound.playGroveRustle();
+    } else if (tool === 'causeway') {
+      ok = world.raiseStoneCauseway(wx, wy);
+      if (ok) this.sound.playStonePlace();
+    }
+    if (ok) {
+      this._pollVignettes();
+      if (this.activeTab === 'chronicle') renderSidePanel(this);
+    }
+    return ok;
+  }
+
   toggleSectionZoomMode(forceState = null) {
     this.sectionZoomMode = forceState !== null ? forceState : !this.sectionZoomMode;
+    if (this.sectionZoomMode) {
+      this.activeImplement = null;
+      document.querySelectorAll('.implement-chip').forEach((el) => el.classList.remove('active'));
+    }
     document.getElementById('btn-section-zoom')?.classList.toggle('active', this.sectionZoomMode);
-    document.getElementById('pane-a')?.classList.toggle('section-mode', this.sectionZoomMode);
-    document.getElementById('pane-b')?.classList.toggle('section-mode', this.sectionZoomMode);
+    document.getElementById('pane-a')?.classList.toggle('section-mode', this.sectionZoomMode || !!this.activeImplement);
+    document.getElementById('pane-b')?.classList.toggle('section-mode', this.sectionZoomMode || !!this.activeImplement);
     this._updateCameraModeBanner();
   }
 
@@ -201,8 +261,18 @@ export class OrganicPolisApp {
     const txt = document.getElementById('camera-mode-text');
     if (!banner || !txt) return;
 
-    if (this.sectionZoomMode) {
-      txt.textContent = 'Section Zoom: Drag a box over any neighborhood or district to zoom in';
+    if (this.activeImplement) {
+      const names = {
+        marketbell: 'Click dry ground to hang a Crossroads Market Bell',
+        lighthouse: 'Click coastal headland to charter a Great Lighthouse',
+        abbey: 'Click hillside to charter a Stone Abbey',
+        grove: 'Click terrain to seed a lush Ancient Grove',
+        causeway: 'Click shallow water to raise a Stone Causeway',
+      };
+      txt.textContent = names[this.activeImplement] || 'Click map to apply implement';
+      banner.classList.add('visible');
+    } else if (this.sectionZoomMode) {
+      txt.textContent = 'Section Zoom: Drag a box over any neighborhood to zoom in';
       banner.classList.add('visible');
     } else if (this.followAgentId) {
       const w = this.inspectPane === 'B' && this.worldB ? this.worldB : this.worldA;
@@ -214,10 +284,49 @@ export class OrganicPolisApp {
     }
   }
 
+  _pollVignettes() {
+    const check = (w, lastId, univTag) => {
+      if (!w || !w.vignettes.length) return lastId;
+      const latest = w.vignettes[w.vignettes.length - 1];
+      if (latest.id > lastId) {
+        this._showVignette(latest, univTag);
+        return latest.id;
+      }
+      return lastId;
+    };
+    this.lastSeenVignetteIdA = check(this.worldA, this.lastSeenVignetteIdA, this.splitMode ? 'Universe A' : '');
+    if (this.splitMode && this.worldB) {
+      this.lastSeenVignetteIdB = check(this.worldB, this.lastSeenVignetteIdB, 'Universe B');
+    }
+  }
+
+  _showVignette(v, univTag = '') {
+    this.activeVignette = v;
+    this._vignetteHideAt = performance.now() + 14000;
+    const toast = document.getElementById('vignette-toast');
+    if (!toast) return;
+    document.getElementById('vig-kicker').textContent = `Year ${Math.floor(v.year)}${univTag ? ` · ${univTag}` : ''} · Living Chronicle`;
+    document.getElementById('vig-title').textContent = v.title;
+    document.getElementById('vig-text').textContent = v.text;
+    toast.classList.add('visible');
+    if (v.kind === 'wonder' || v.kind === 'bell' || v.kind === 'bridge') {
+      this.sound.playBell(440);
+    }
+  }
+
+  dismissVignette() {
+    this.activeVignette = null;
+    document.getElementById('vignette-toast')?.classList.remove('visible');
+  }
+
   forkParallelTimeline(customLabelB = 'Universe B (Counterfactual)') {
     if (!this.splitMode) {
       this.worldB = this.worldA.clone(customLabelB);
+      this.lastSeenVignetteIdB = this.worldB.vignettes.length
+        ? this.worldB.vignettes[this.worldB.vignettes.length - 1].id
+        : 0;
       this.splitMode = true;
+      this.curtainMode = false;
       this.activeDeckTarget = 'B';
       this._syncCam(this.camA, this.camB);
       this._updateSplitLayoutUI();
@@ -229,6 +338,13 @@ export class OrganicPolisApp {
     }
   }
 
+  toggleCurtainMode() {
+    if (!this.splitMode) return;
+    this.curtainMode = !this.curtainMode;
+    this._syncCam(this.camA, this.camB);
+    this._updateSplitLayoutUI();
+  }
+
   promoteUniverse(which) {
     if (which === 'B' && this.worldB) {
       this.worldA = this.worldB;
@@ -237,6 +353,7 @@ export class OrganicPolisApp {
     }
     this.worldB = null;
     this.splitMode = false;
+    this.curtainMode = false;
     this.activeDeckTarget = 'A';
     this.inspectPane = 'A';
     this._updateSplitLayoutUI();
@@ -250,6 +367,9 @@ export class OrganicPolisApp {
     if (!exp) return;
 
     this.worldB = this.worldA.clone(`Universe B · ${exp.shortName}`);
+    this.lastSeenVignetteIdB = this.worldB.vignettes.length
+      ? this.worldB.vignettes[this.worldB.vignettes.length - 1].id
+      : 0;
     Object.assign(this.worldA.params, exp.paramsA);
     Object.assign(this.worldB.params, exp.paramsB);
     this.worldA.terrain.updateWaterAndClimate(this.worldA.params, this.worldA.tick);
@@ -260,10 +380,11 @@ export class OrganicPolisApp {
     this._syncCam(this.camA, this.camB);
     this._updateSplitLayoutUI();
 
-    const titleA = document.getElementById('title-a');
-    const titleB = document.getElementById('title-b');
-    if (titleA) titleA.textContent = 'Universe A (Baseline)';
-    if (titleB) titleB.textContent = `Universe B (${exp.shortName})`;
+    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    setTxt('title-a', 'Universe A (Baseline)');
+    setTxt('title-b', `Universe B (${exp.shortName})`);
+    setTxt('curtain-lbl-a', 'Universe A (Baseline)');
+    setTxt('curtain-lbl-b', `Universe B (${exp.shortName})`);
 
     renderSidePanel(this);
     renderDossier(this);
@@ -273,25 +394,68 @@ export class OrganicPolisApp {
   _updateSplitLayoutUI() {
     const viewports = document.getElementById('viewports');
     const paneB = document.getElementById('pane-b');
+    const badgeA = document.getElementById('badge-a');
     const divHud = document.getElementById('divergence-hud');
     const btnFork = document.getElementById('btn-fork');
     const btnLock = document.getElementById('btn-cam-lock');
+    const btnWipe = document.getElementById('btn-wipe-mode');
+    const curtainDiv = document.getElementById('curtain-divider');
+    const curtainLbl = document.getElementById('curtain-labels');
 
     if (this.splitMode) {
-      viewports.classList.add('split-mode');
-      paneB.style.display = 'block';
       divHud.classList.add('visible');
       btnFork.classList.add('is-split');
-      btnFork.textContent = 'Exit Split-Screen';
-      btnLock.style.display = 'inline-flex';
+      btnFork.textContent = 'Exit Parallel';
+      btnLock.style.display = this.curtainMode ? 'none' : 'inline-flex';
+      if (btnWipe) {
+        btnWipe.textContent = this.curtainMode ? 'Side-by-Side' : 'Curtain Wipe';
+        btnWipe.classList.toggle('active', this.curtainMode);
+      }
+      if (this.curtainMode) {
+        viewports.classList.remove('split-mode');
+        paneB.style.display = 'none';
+        badgeA.style.display = 'none';
+        curtainDiv.classList.add('visible');
+        curtainDiv.style.left = `${(this.curtainRatio * 100).toFixed(2)}%`;
+        curtainLbl.classList.add('visible');
+      } else {
+        viewports.classList.add('split-mode');
+        paneB.style.display = 'block';
+        badgeA.style.display = 'flex';
+        curtainDiv.classList.remove('visible');
+        curtainLbl.classList.remove('visible');
+      }
     } else {
       viewports.classList.remove('split-mode');
       paneB.style.display = 'none';
+      badgeA.style.display = 'flex';
       divHud.classList.remove('visible');
       btnFork.classList.remove('is-split');
-      btnFork.textContent = 'Fork Parallel Timeline';
+      btnFork.textContent = 'Parallel Fork';
       btnLock.style.display = 'none';
+      curtainDiv.classList.remove('visible');
+      curtainLbl.classList.remove('visible');
     }
+  }
+
+  _bindCurtainDrag() {
+    const divider = document.getElementById('curtain-divider');
+    const viewports = document.getElementById('viewports');
+    if (!divider || !viewports) return;
+    let dragging = false;
+
+    divider.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      divider.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+    divider.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = viewports.getBoundingClientRect();
+      this.curtainRatio = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
+      divider.style.left = `${(this.curtainRatio * 100).toFixed(2)}%`;
+    });
+    divider.addEventListener('pointerup', () => { dragging = false; });
   }
 
   _bindGlobalControls() {
@@ -310,13 +474,56 @@ export class OrganicPolisApp {
       });
     });
 
+    // Tactile Implements Tray
+    const tray = document.getElementById('implements-tray');
+    const btnImp = document.getElementById('btn-implements');
+    btnImp.addEventListener('click', () => {
+      const open = tray.classList.toggle('visible');
+      btnImp.classList.toggle('active', open);
+      if (!open) this.setImplement(null);
+    });
+    document.getElementById('btn-close-implements').addEventListener('click', () => {
+      tray.classList.remove('visible');
+      btnImp.classList.remove('active');
+      this.setImplement(null);
+    });
+    document.querySelectorAll('.implement-chip').forEach((chip) => {
+      chip.addEventListener('click', () => this.setImplement(chip.dataset.tool));
+    });
+
+    // Soundscape Toggle
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      const on = this.sound.toggle();
+      btnSound.textContent = on ? 'Sound: ON' : 'Sound: OFF';
+      btnSound.classList.toggle('active', on);
+      if (on) this.sound.playBell(523.25);
+    });
+
+    // Story Vignette click-to-swoop & dismiss
+    const vigToast = document.getElementById('vignette-toast');
+    vigToast.addEventListener('click', (e) => {
+      if (e.target.id === 'btn-dismiss-vig') return;
+      if (this.activeVignette) {
+        this.focusCameraOn(this.activeVignette.x, this.activeVignette.y, 5.2);
+        if (this.activeVignette.dynastyId) this.selectDynasty(this.activeVignette.dynastyId);
+        this.dismissVignette();
+      }
+    });
+    document.getElementById('btn-dismiss-vig').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.dismissVignette();
+    });
+
     document.getElementById('btn-section-zoom').addEventListener('click', () => this.toggleSectionZoomMode());
     document.getElementById('btn-exit-cam-mode').addEventListener('click', () => {
       this.toggleSectionZoomMode(false);
+      this.setImplement(null);
       this.stopFollowing();
     });
 
     document.getElementById('btn-fork').addEventListener('click', () => this.forkParallelTimeline());
+    document.getElementById('btn-wipe-mode').addEventListener('click', () => this.toggleCurtainMode());
 
     const btnLock = document.getElementById('btn-cam-lock');
     btnLock.addEventListener('click', () => {
@@ -333,10 +540,14 @@ export class OrganicPolisApp {
     document.getElementById('btn-new-seed').addEventListener('click', () => {
       this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
       this.worldA = new World(this.seed).init();
-      this.worldA.step(TICKS_PER_YEAR * 22);
+      this.worldA.step(TICKS_PER_YEAR * 24);
+      this.lastSeenVignetteIdA = this.worldA.vignettes.length
+        ? this.worldA.vignettes[this.worldA.vignettes.length - 1].id
+        : 0;
       if (this.splitMode) {
         this.worldB = null;
         this.splitMode = false;
+        this.curtainMode = false;
         this._updateSplitLayoutUI();
       }
       this.closeDossier();
@@ -345,8 +556,10 @@ export class OrganicPolisApp {
       updateLiveHUD(this);
     });
 
-    document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
-      document.getElementById('side-panel').classList.toggle('collapsed');
+    const btnSide = document.getElementById('btn-toggle-sidebar');
+    btnSide.addEventListener('click', () => {
+      const collapsed = document.getElementById('side-panel').classList.toggle('collapsed');
+      btnSide.classList.toggle('active', !collapsed);
     });
 
     document.querySelectorAll('.panel-tab').forEach((tab) => {
@@ -412,6 +625,7 @@ export class OrganicPolisApp {
         if (this.cameraLock) this._syncCam(this.camA, this.camB);
       } else if (e.key === 'Escape') {
         this.toggleSectionZoomMode(false);
+        this.setImplement(null);
         this.stopFollowing();
       }
     });
@@ -419,7 +633,7 @@ export class OrganicPolisApp {
 
   _bindCanvasInteraction(canvas, paneKey) {
     let dragging = false;
-    let dragMode = 'pan'; // 'pan' | 'orbit' | 'marquee'
+    let dragMode = 'pan';
     let lastX = 0;
     let lastY = 0;
     let startMx = 0;
@@ -429,7 +643,13 @@ export class OrganicPolisApp {
     const getCam = () => (paneKey === 'B' ? this.camB : this.camA);
     const getOtherCam = () => (paneKey === 'B' ? this.camA : this.camB);
     const getRenderer = () => (paneKey === 'B' ? this.rendererB : this.rendererA);
-    const getWorld = () => (paneKey === 'B' ? this.worldB : this.worldA);
+    const getWorld = (mx) => {
+      if (paneKey === 'B') return this.worldB;
+      if (this.splitMode && this.curtainMode && this.worldB && mx > this.rendererA.width * this.curtainRatio) {
+        return this.worldB;
+      }
+      return this.worldA;
+    };
     const setMarquee = (r) => { if (paneKey === 'B') this.marqueeB = r; else this.marqueeA = r; };
 
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -486,7 +706,7 @@ export class OrganicPolisApp {
           this._syncCam(cam, getOtherCam());
         }
       } else {
-        this._updateHoverTooltip(getRenderer(), getWorld(), mx, my, e.clientX, e.clientY);
+        this._updateHoverTooltip(getRenderer(), getWorld(mx), mx, my, e.clientX, e.clientY);
       }
     });
 
@@ -523,14 +743,23 @@ export class OrganicPolisApp {
       }
 
       if (dragging && movedDist < 6) {
+        // If a World-Touch Implement is armed, apply it directly on the clicked terrain coordinate!
+        if (this.activeImplement) {
+          const pt = getRenderer().screenToWorld(mx, my, getCam());
+          this.applyImplementAt(getWorld(mx), pt.wx, pt.wy);
+          dragging = false;
+          return;
+        }
+
         const hit = getRenderer().hitTest(mx, my);
+        const effPane = this.splitMode && this.curtainMode && mx > this.rendererA.width * this.curtainRatio ? 'B' : paneKey;
         if (hit && hit.entity) {
           if (hit.kind === 'building') {
-            this.selectBuilding(hit.entity.id, paneKey, false);
+            this.selectBuilding(hit.entity.id, effPane, false);
           } else if (hit.kind === 'agent') {
-            this.selectCitizen(hit.entity.id, paneKey);
+            this.selectCitizen(hit.entity.id, effPane);
           } else if (hit.kind === 'grave' && hit.entity.dynastyId) {
-            this.inspectPane = paneKey;
+            this.inspectPane = effPane;
             this.selectDynasty(hit.entity.dynastyId);
           }
         }
@@ -539,12 +768,14 @@ export class OrganicPolisApp {
     });
 
     canvas.addEventListener('dblclick', (e) => {
+      if (this.activeImplement) return;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       const hit = getRenderer().hitTest(mx, my);
+      const effPane = this.splitMode && this.curtainMode && mx > this.rendererA.width * this.curtainRatio ? 'B' : paneKey;
       if (hit && hit.kind === 'building') {
-        this.selectBuilding(hit.entity.id, paneKey, true);
+        this.selectBuilding(hit.entity.id, effPane, true);
       } else if (hit && hit.kind === 'agent') {
         this.followCitizen(hit.entity.id);
       } else {
@@ -576,7 +807,10 @@ export class OrganicPolisApp {
 
   _updateHoverTooltip(renderer, world, mx, my, clientX, clientY) {
     const tt = document.getElementById('hover-tooltip');
-    if (!tt || !world) return;
+    if (!tt || !world || this.activeImplement) {
+      if (tt) tt.style.display = 'none';
+      return;
+    }
     const hit = renderer.hitTest(mx, my);
     if (!hit) {
       tt.style.display = 'none';
@@ -598,8 +832,10 @@ export class OrganicPolisApp {
         </div>`;
     } else if (hit.kind === 'building') {
       const b = hit.entity;
-      const sUri = b.state !== 'active' ? SPRITE_URIS.ruin : (SPRITE_URIS[b.type] || SPRITE_URIS.hut);
-      const st = b.state === 'active' ? `${b.stories} story` : b.state === 'sunken' ? 'Sunken Flood Ruin' : 'Overgrown Ruin';
+      const sKey = b.state !== 'active' ? 'ruin' : b.type === 'lighthouse' ? 'citadel' : b.type === 'abbey' ? 'manor' : b.type === 'marketbell' ? 'aqueduct' : b.type;
+      const sUri = SPRITE_URIS[sKey] || SPRITE_URIS.hut;
+      const progNote = typeof b.buildProgress === 'number' && b.buildProgress < 1 ? ` · ${Math.round(b.buildProgress * 100)}% built` : '';
+      const st = b.state === 'active' ? `${b.stories} story${progNote}` : b.state === 'sunken' ? 'Sunken Flood Ruin' : 'Overgrown Ruin';
       html = `
         <div class="tooltip-flex">
           <img class="tooltip-thumb" src="${sUri}" alt="${b.type}"/>
@@ -640,7 +876,6 @@ export class OrganicPolisApp {
 
     const interp = Math.min(1, this.tickAccum);
 
-    // Citizen Follow-Cam smooth tracking
     if (this.followAgentId) {
       const fw = this.inspectPane === 'B' && this.worldB ? this.worldB : this.worldA;
       const fa = fw.agents.find((x) => x.id === this.followAgentId && x.alive);
@@ -658,7 +893,6 @@ export class OrganicPolisApp {
         this.stopFollowing();
       }
     } else if (this.camTarget) {
-      // Smooth fly-to interpolation for Household Zoom & Section Zoom!
       const ease = Math.min(1, dtSec * 8.5);
       this.camA.cx += (this.camTarget.cx - this.camA.cx) * ease;
       this.camA.cy += (this.camTarget.cy - this.camA.cy) * ease;
@@ -679,35 +913,75 @@ export class OrganicPolisApp {
 
     const timeSec = nowMs * 0.001;
 
-    this.rendererA.render(this.worldA, this.camA, {
-      lens: this.lens,
-      selectedDynastyId: this.selectedDynastyId,
-      selectedBuildingId: this.inspectPane === 'A' ? this.selectedBuildingId : null,
-      followAgentId: this.inspectPane === 'A' ? this.followAgentId : null,
-      districtBox: this.inspectPane === 'A' ? this.districtBox : null,
-      marqueeRect: this.marqueeA,
-      interp,
-      timeSec,
-      dayNight: this.dayNight,
-    });
+    // Update zoom-reactive procedural Web Audio soundscape
+    const camWater = this.worldA.terrain.waterDepth[this.worldA.terrain.idx(this.camA.cx, this.camA.cy)] > 0.05;
+    this.sound.update(this.camA.zoom, timeSec, camWater);
 
-    if (this.splitMode && this.worldB) {
-      this.rendererB.render(this.worldB, this.camB, {
+    // Render Single, Side-by-Side Split, or Single-Canvas Draggable Curtain Wipe!
+    if (this.splitMode && this.worldB && this.curtainMode) {
+      this.rendererA.resize();
+      const wipeX = Math.round(this.rendererA.width * this.curtainRatio);
+      this.rendererA.render(this.worldA, this.camA, {
         lens: this.lens,
         selectedDynastyId: this.selectedDynastyId,
-        selectedBuildingId: this.inspectPane === 'B' ? this.selectedBuildingId : null,
-        followAgentId: this.inspectPane === 'B' ? this.followAgentId : null,
-        districtBox: this.inspectPane === 'B' ? this.districtBox : null,
-        marqueeRect: this.marqueeB,
+        selectedBuildingId: this.inspectPane === 'A' ? this.selectedBuildingId : null,
+        followAgentId: this.inspectPane === 'A' ? this.followAgentId : null,
+        districtBox: this.districtBox,
+        marqueeRect: this.marqueeA,
+        clipRect: { x: 0, w: wipeX },
+        preserveHits: false,
         interp,
         timeSec,
         dayNight: this.dayNight,
       });
+      this.rendererA.render(this.worldB, this.camA, {
+        lens: this.lens,
+        selectedDynastyId: this.selectedDynastyId,
+        selectedBuildingId: this.inspectPane === 'B' ? this.selectedBuildingId : null,
+        followAgentId: this.inspectPane === 'B' ? this.followAgentId : null,
+        districtBox: this.districtBox,
+        marqueeRect: this.marqueeA,
+        clipRect: { x: wipeX, w: this.rendererA.width - wipeX },
+        preserveHits: true,
+        interp,
+        timeSec,
+        dayNight: this.dayNight,
+      });
+    } else {
+      this.rendererA.render(this.worldA, this.camA, {
+        lens: this.lens,
+        selectedDynastyId: this.selectedDynastyId,
+        selectedBuildingId: this.inspectPane === 'A' ? this.selectedBuildingId : null,
+        followAgentId: this.inspectPane === 'A' ? this.followAgentId : null,
+        districtBox: this.inspectPane === 'A' ? this.districtBox : null,
+        marqueeRect: this.marqueeA,
+        interp,
+        timeSec,
+        dayNight: this.dayNight,
+      });
+
+      if (this.splitMode && this.worldB) {
+        this.rendererB.render(this.worldB, this.camB, {
+          lens: this.lens,
+          selectedDynastyId: this.selectedDynastyId,
+          selectedBuildingId: this.inspectPane === 'B' ? this.selectedBuildingId : null,
+          followAgentId: this.inspectPane === 'B' ? this.followAgentId : null,
+          districtBox: this.inspectPane === 'B' ? this.districtBox : null,
+          marqueeRect: this.marqueeB,
+          interp,
+          timeSec,
+          dayNight: this.dayNight,
+        });
+      }
     }
 
     if (nowMs - this._uiRefreshMs > 380) {
       this._uiRefreshMs = nowMs;
       updateLiveHUD(this);
+      this._pollVignettes();
+      if (this.activeVignette && nowMs > this._vignetteHideAt) {
+        this.dismissVignette();
+      }
       if (this.dossierMode) renderDossier(this);
       if (this.activeTab === 'dynasties' || this.activeTab === 'chronicle') renderSidePanel(this);
     }

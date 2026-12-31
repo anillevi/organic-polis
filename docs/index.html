@@ -84,29 +84,174 @@ html, body {
   position: relative;
 }
 
-/* Imperial Wood & Brass Top Ledger Bar */
+/* Cinema-First Slim Floating Wood & Brass Top Bar */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 7px 14px;
-  background: linear-gradient(180deg, rgba(46, 33, 22, 0.98) 0%, rgba(28, 20, 14, 0.97) 100%);
-  border-bottom: 2px solid var(--border-brass);
-  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.45);
+  gap: 6px;
+  padding: 5px 10px;
+  background: linear-gradient(180deg, rgba(38, 27, 18, 0.94) 0%, rgba(24, 17, 12, 0.92) 100%);
+  border-bottom: 1.5px solid var(--border-brass);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(10px);
   z-index: 35;
   flex-wrap: wrap;
 }
 
+/* Tactile World-Touch Implements Floating Tray */
+.implements-tray {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: rgba(34, 24, 16, 0.94);
+  border: 1.5px solid var(--brass-bright);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(10px);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+}
+
+.implements-tray.visible { display: flex; }
+
+.implement-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-brass);
+  background: var(--parchment-inset);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 130ms ease;
+  flex-shrink: 0;
+}
+
+.implement-chip:hover { border-color: var(--brass-bright); background: rgba(82, 58, 36, 0.92); }
+.implement-chip.active { background: var(--brass-soft); border-color: var(--brass-bright); color: #fff8e6; }
+
+/* Human-Scale Clickable Story Vignette Card (Bottom-Left) */
+.vignette-toast {
+  position: absolute;
+  bottom: 58px;
+  left: 14px;
+  z-index: 24;
+  width: min(330px, calc(100% - 28px));
+  background: linear-gradient(180deg, rgba(46, 33, 22, 0.95), rgba(30, 21, 14, 0.96));
+  border: 1.5px solid var(--brass-bright);
+  border-left: 4px solid var(--brass-bright);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-panel);
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 150ms ease, opacity 180ms ease;
+}
+
+.vignette-toast.visible { display: flex; }
+.vignette-toast:hover { transform: translateY(-2px); }
+
+.vignette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vignette-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--brass-bright);
+}
+
+.vignette-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--parchment-light);
+}
+
+.vignette-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Parallel Universe Draggable Curtain Wipe Divider */
+.curtain-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--brass-bright);
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.65);
+  z-index: 21;
+  display: none;
+  cursor: ew-resize;
+}
+
+.curtain-divider.visible { display: block; }
+
+.curtain-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f5cf7a, #9e6b22);
+  border: 2px solid #fff3d2;
+  color: #2b1a0a;
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  user-select: none;
+}
+
+.curtain-labels {
+  position: absolute;
+  top: 54px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 16;
+  display: none;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.curtain-labels.visible { display: flex; }
+
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
 }
 
 .brand-emblem {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #f0c974, #a87428);
   border: 2px solid #f7e1a8;
@@ -115,7 +260,7 @@ html, body {
   justify-content: center;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
   color: #2c1c0c;
   box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.45);
 }
@@ -123,24 +268,25 @@ html, body {
 .brand h1 {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: var(--parchment-light);
+  white-space: nowrap;
 }
 
 .ledger-strip {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 4px;
+  flex-wrap: nowrap;
 }
 
 .ledger-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
+  gap: 4px;
+  padding: 3px 7px;
   border-radius: var(--radius-sm);
   background: var(--parchment-inset);
   border: 1px solid var(--border-brass);
@@ -2515,17 +2661,20 @@ class RoadNetwork {
  * retaining their ancestral Dynasty name, and future masons quarry their stone!
  */
 const BUILDING_SPECS = {
-  hut:       { name: 'Thatched Hut',         radius: 1.32, baseCost: 22,  maxStories: 1 },
-  farm:      { name: 'Terraced Farmstead',   radius: 1.85, baseCost: 28,  maxStories: 1 },
-  lodge:     { name: 'Timber Lodge',         radius: 1.48, baseCost: 26,  maxStories: 1 },
-  watermill: { name: 'River Watermill',      radius: 1.62, baseCost: 48,  maxStories: 2 },
-  workshop:  { name: 'Guild Workshop',       radius: 1.58, baseCost: 52,  maxStories: 2 },
-  townhouse: { name: 'Guild Townhouse',      radius: 1.42, baseCost: 70,  maxStories: 4 },
-  warehouse: { name: 'Harbor Warehouse',     radius: 1.82, baseCost: 68,  maxStories: 2 },
-  manor:     { name: 'Walled Manor Estate',  radius: 2.38, baseCost: 115, maxStories: 2 },
-  citadel:   { name: 'Hill Citadel',         radius: 2.65, baseCost: 185, maxStories: 4 },
-  seawall:   { name: 'Coastal Seawall Dike', radius: 1.45, baseCost: 36,  maxStories: 1 },
-  aqueduct:  { name: 'Civic Well & Aqueduct',radius: 1.52, baseCost: 24,  maxStories: 1 },
+  hut:        { name: 'Thatched Hut',          radius: 1.32, baseCost: 22,  maxStories: 1 },
+  farm:       { name: 'Terraced Farmstead',    radius: 1.85, baseCost: 28,  maxStories: 1 },
+  lodge:      { name: 'Timber Lodge',          radius: 1.48, baseCost: 26,  maxStories: 1 },
+  watermill:  { name: 'River Watermill',       radius: 1.62, baseCost: 48,  maxStories: 2 },
+  workshop:   { name: 'Guild Workshop',        radius: 1.58, baseCost: 52,  maxStories: 2 },
+  townhouse:  { name: 'Guild Townhouse',       radius: 1.42, baseCost: 70,  maxStories: 4 },
+  warehouse:  { name: 'Harbor Warehouse',      radius: 1.82, baseCost: 68,  maxStories: 2 },
+  manor:      { name: 'Walled Manor Estate',   radius: 2.38, baseCost: 115, maxStories: 2 },
+  citadel:    { name: 'Hill Citadel',          radius: 2.65, baseCost: 185, maxStories: 4 },
+  seawall:    { name: 'Coastal Seawall Dike',  radius: 1.45, baseCost: 36,  maxStories: 1 },
+  aqueduct:   { name: 'Civic Well & Aqueduct', radius: 1.52, baseCost: 24,  maxStories: 1 },
+  marketbell: { name: 'Crossroads Market Bell',radius: 1.55, baseCost: 0,   maxStories: 1, isWonder: true },
+  lighthouse: { name: 'Coastal Great Lighthouse', radius: 2.15, baseCost: 0, maxStories: 4, isWonder: true },
+  abbey:      { name: 'Hilltop Stone Abbey',   radius: 2.35, baseCost: 0,   maxStories: 3, isWonder: true },
 };
 class BuildingManager {
   constructor() {
@@ -2544,6 +2693,49 @@ class BuildingManager {
 
   getMarketCenter() {
     return this.marketCenter;
+  }
+
+  getTradeAttractors() {
+    const out = [];
+    for (let i = 0; i < this.list.length; i++) {
+      const b = this.list[i];
+      if (b.state === 'active' && (b.type === 'marketbell' || (b.type === 'lighthouse' && (b.buildProgress ?? 1) >= 1))) {
+        out.push(b);
+      }
+    }
+    return out;
+  }
+
+  getActiveConstructionSite() {
+    for (let i = 0; i < this.list.length; i++) {
+      const b = this.list[i];
+      if (b.state === 'active' && typeof b.buildProgress === 'number' && b.buildProgress < 1.0) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  contributeToMonument(x, y, amount, world) {
+    for (let i = 0; i < this.list.length; i++) {
+      const b = this.list[i];
+      if (b.state !== 'active' || typeof b.buildProgress !== 'number' || b.buildProgress >= 1.0) continue;
+      if (Math.hypot(b.x - x, b.y - y) <= 6.5) {
+        const prev = b.buildProgress;
+        b.buildProgress = Math.min(1.0, b.buildProgress + amount);
+        if (prev < 1.0 && b.buildProgress >= 1.0) {
+          const title = b.type === 'lighthouse' ? 'The Great Beacon Lit' : 'The Hilltop Abbey Dedicated';
+          const text =
+            b.type === 'lighthouse'
+              ? `After years of carting stone, citizens lit the ${b.label}. Its golden beam now guides estuary ships home.`
+              : `Masons laid the keystone of the ${b.label}, bringing shelter, scholarship, and health to the valley.`;
+          world.addChronicle('wonder', text, b.x, b.y, null);
+          if (world.emitVignette) world.emitVignette({ kind: 'wonder', title, text, x: b.x, y: b.y, force: true });
+        }
+        return true;
+      }
+    }
+    return false;
   }
 
   findNearestRuin(x, y, maxDist = 28) {
@@ -2576,7 +2768,6 @@ class BuildingManager {
   }
 
   transferOwnership(oldOwnerId, newOwnerId, newDynastyId) {
-    // Count how many properties the heir already manages (prevent single-person 99-building hoarding)
     let heirCount = 0;
     for (let i = 0; i < this.list.length; i++) {
       if (this.list[i].state === 'active' && this.list[i].ownerId === newOwnerId) heirCount++;
@@ -2589,7 +2780,6 @@ class BuildingManager {
           b.dynastyId = newDynastyId;
           heirCount++;
         } else {
-          // Excess unmaintained estate becomes abandoned and can weather into a ruin
           b.ownerId = null;
           b.abandonedSince = null;
         }
@@ -2608,21 +2798,21 @@ class BuildingManager {
   }
 
   /**
-   * Checks continuous non-overlap against active buildings & prevents blocking road centers.
+   * Checks continuous non-overlap with generous breathing room so neighborhoods
+   * retain sunlit meadows, garden yards, and forest corridors between districts.
    */
   _isSpotClear(x, y, radius, terrain, roads, allowWaterEdge = false) {
     if (!terrain.inBounds(x, y)) return false;
     const idx = terrain.idx(x, y);
     if (!allowWaterEdge && terrain.waterDepth[idx] > 0.05) return false;
-    if (terrain.slope[idx] > 0.85) return false;
-    // Do not build directly on top of high-traffic road centerlines
-    if (roads && roads.wear[idx] > 16) return false;
+    if (terrain.slope[idx] > 0.82) return false;
+    if (roads && roads.wear[idx] > 14) return false;
     if (roads && roads.hasBridgeNear(x, y)) return false;
 
     for (let i = 0; i < this.list.length; i++) {
       const b = this.list[i];
       if (b.state === 'ruin' && b.ruinIntegrity < 0.2) continue;
-      const minGap = b.radius + radius + 0.52;
+      const minGap = b.radius + radius + 1.05;
       const dx = b.x - x;
       const dy = b.y - y;
       if (dx * dx + dy * dy < minGap * minGap) return false;
@@ -2761,8 +2951,14 @@ class BuildingManager {
           continue;
         }
 
-        // Abandoned building weathering (if owner died without heir > 6 years ago)
-        if (b.ownerId === null && b.type !== 'seawall' && b.type !== 'aqueduct') {
+        // Abandoned building weathering (civic infrastructure & player wonders never decay from lack of private owner)
+        const isCivic =
+          b.type === 'seawall' ||
+          b.type === 'aqueduct' ||
+          b.type === 'marketbell' ||
+          b.type === 'lighthouse' ||
+          b.type === 'abbey';
+        if (b.ownerId === null && !isCivic) {
           if (!b.abandonedSince) b.abandonedSince = year;
           if (year - b.abandonedSince > 5.5) {
             b.state = 'ruin';
@@ -2975,7 +3171,7 @@ class BuildingManager {
       } else if (a.wealth > 210 && activeCount > 24 && this._countType('citadel') < 4 && rng.next() < 0.25) {
         desiredType = 'citadel';
         preferHigh = true;
-      } else if (activeCount >= 190) {
+      } else if (activeCount >= 122) {
         continue;
       } else if (params.taxPolicy === 'georgist' && a.wealth > 62 && rng.next() < 0.65) {
         desiredType = 'townhouse';
@@ -3740,16 +3936,41 @@ function _assignNextTrip(a, world, marketAnchor) {
     return;
   }
 
-  // Otherwise choose a resource / market / quarry trip based on vocation
-  let tx = marketAnchor.x + rng.range(-7, 7);
-  let ty = marketAnchor.y + rng.range(-7, 7);
+  // 1) If a Great Monument (Lighthouse / Abbey) is under construction, masons/woodcutters/merchants haul stone & timber there!
+  const buildSite = buildings && buildings.getActiveConstructionSite ? buildings.getActiveConstructionSite() : null;
+  if (
+    buildSite &&
+    (a.vocation === 'mason' || a.vocation === 'woodcutter' || a.vocation === 'merchant' || a.vocation === 'farmer') &&
+    rng.next() < 0.36
+  ) {
+    a.tripType = 'build';
+    a.mode = 'cart';
+    a.targetX = buildSite.x;
+    a.targetY = buildSite.y;
+    a.waypoints = sharedPathFinder.findPath(terrain, roads, a.x, a.y, buildSite.x, buildSite.y, false, 160);
+    return;
+  }
+
+  // 2) Placed Market Bells & Completed Lighthouses organically attract trade caravans and bend desire paths!
+  const attractors = buildings && buildings.getTradeAttractors ? buildings.getTradeAttractors() : [];
+  let tradeGoal = marketAnchor;
+  if (attractors.length > 0 && rng.next() < 0.62) {
+    tradeGoal = rng.pick(attractors);
+  }
+
+  let tx = tradeGoal.x + rng.range(-5, 5);
+  let ty = tradeGoal.y + rng.range(-5, 5);
   let mode = 'foot';
   let tripType = 'gather';
 
   if (a.vocation === 'merchant') {
     tripType = 'market';
-    // Travel between piers, workshops, or market center
-    if (roads && roads.piers.length > 0 && rng.next() < 0.45) {
+    if (attractors.length > 0 && rng.next() < 0.5) {
+      const att = rng.pick(attractors);
+      tx = att.x + rng.range(-2, 2);
+      ty = att.y + rng.range(-2, 2);
+      mode = 'cart';
+    } else if (roads && roads.piers.length > 0 && rng.next() < 0.45) {
       const pier = rng.pick(roads.piers);
       tx = pier.x;
       ty = pier.y;
@@ -3866,6 +4087,14 @@ function _resolveTripArrival(a, world, harvestMult, droughtMult, marketAnchor) {
   let fuel = 0;
   let stone = 0;
   let tools = 0;
+
+  if (a.tripType === 'build' && buildings && buildings.contributeToMonument) {
+    if (buildings.contributeToMonument(a.x, a.y, 0.045, world)) {
+      a.wealth += 4.2;
+      if (world.landValue) world.landValue[idx] = Math.min(1.0, world.landValue[idx] + 0.04);
+    }
+    return { food: 0, fuel: 0, stone: 0.4, tools: 0 };
+  }
 
   if (a.tripType === 'quarry' && buildings && buildings.quarryRuinNear) {
     const salvaged = buildings.quarryRuinNear(a.x, a.y, 4.5);
@@ -4389,6 +4618,9 @@ class World {
     this.market = { food: 1.0, fuel: 1.0, stone: 1.0, tools: 1.0 };
     this.chronicle = [];
     this.telemetry = [];
+    this.vignettes = []; // Human-scale clickable story vignettes [{ id, year, kind, title, text, x, y, dynastyId }]
+    this.nextVignetteId = 1;
+    this.lastVignetteYear = -10;
   }
 
   init() {
@@ -4514,6 +4746,159 @@ class World {
     if (this.chronicle.length > 160) {
       this.chronicle.splice(1, 1);
     }
+    // Automatically elevate rare, human-scale historical moments into clickable Story Vignettes
+    if (type === 'infrastructure' && text.includes('Stone Arch Bridge')) {
+      this.emitVignette({ kind: 'bridge', title: 'The Stone Arch Opens', text, x, y, dynastyId });
+    } else if (type === 'landmark' && text.includes('Hill Citadel')) {
+      this.emitVignette({ kind: 'landmark', title: 'Citadel Raised Above the Valley', text, x, y, dynastyId });
+    } else if (type === 'flood' && text.includes('washed away')) {
+      this.emitVignette({ kind: 'flood', title: 'Waters Break the Crossing', text, x, y, dynastyId });
+    }
+  }
+
+  emitVignette({ kind = 'story', title, text, x, y, dynastyId = null, force = false }) {
+    if (!force && this.year - this.lastVignetteYear < 5.5) return null;
+    this.lastVignetteYear = this.year;
+    const v = {
+      id: this.nextVignetteId++,
+      year: Math.round(this.year * 10) / 10,
+      kind,
+      title,
+      text,
+      x: Math.round(x * 10) / 10,
+      y: Math.round(y * 10) / 10,
+      dynastyId,
+    };
+    this.vignettes.push(v);
+    if (this.vignettes.length > 24) this.vignettes.shift();
+    return v;
+  }
+
+  /** World-Touch Implement 1: Place a Crossroads Market Bell that bends desire paths & sparks a market square. */
+  placeMarketBell(wx, wy) {
+    if (!this.terrain.inBounds(wx, wy)) return null;
+    const idx = this.terrain.idx(wx, wy);
+    if (this.terrain.waterDepth[idx] > 0.12) return null;
+    const b = {
+      id: this.buildings.nextId++,
+      type: 'marketbell',
+      state: 'active',
+      x: wx,
+      y: wy,
+      angle: this.terrain.contourAngle(wx, wy),
+      radius: 1.55,
+      stories: 1,
+      dynastyId: null,
+      ownerId: null,
+      builtYear: Math.round(this.year * 10) / 10,
+      ruinedYear: null,
+      abandonedSince: null,
+      ruinIntegrity: 1.0,
+      overgrowth: 0.0,
+      buildProgress: 1.0,
+      label: `Crossroads Market Bell (Yr ${Math.floor(this.year)})`,
+    };
+    this.buildings.list.push(b);
+    this.landValue[idx] = Math.min(1.0, this.landValue[idx] + 0.45);
+    const msg = `A bronze Market Bell was hung at (${Math.round(wx)}, ${Math.round(wy)}). Caravans and foot trails are bending toward the new square.`;
+    this.addChronicle('wonder', msg, wx, wy, null);
+    this.emitVignette({ kind: 'bell', title: 'The Market Bell Rings', text: msg, x: wx, y: wy, force: true });
+    return b;
+  }
+
+  /** World-Touch Implement 2: Charter a Great Monument ('lighthouse' or 'abbey') built stage-by-stage by citizen carts. */
+  charterMonument(kind, wx, wy) {
+    if (!this.terrain.inBounds(wx, wy)) return null;
+    const idx = this.terrain.idx(wx, wy);
+    if (this.terrain.waterDepth[idx] > 0.12) return null;
+    const isLight = kind === 'lighthouse';
+    const b = {
+      id: this.buildings.nextId++,
+      type: isLight ? 'lighthouse' : 'abbey',
+      state: 'active',
+      x: wx,
+      y: wy,
+      angle: this.terrain.contourAngle(wx, wy),
+      radius: isLight ? 2.15 : 2.35,
+      stories: isLight ? 4 : 3,
+      dynastyId: null,
+      ownerId: null,
+      builtYear: Math.round(this.year * 10) / 10,
+      ruinedYear: null,
+      abandonedSince: null,
+      ruinIntegrity: 1.0,
+      overgrowth: 0.0,
+      buildProgress: 0.12, // Physically raised to 1.0 by citizen ox-carts!
+      label: isLight ? `Great Estuary Lighthouse` : `Hilltop Stone Abbey`,
+    };
+    this.buildings.list.push(b);
+    const msg = isLight
+      ? `Foundations laid for the Great Estuary Lighthouse. Ox-carts are hauling cut stone to raise the beacon.`
+      : `Foundations laid for the Hilltop Stone Abbey. Masons and woodcutters are converging to raise its arches.`;
+    this.addChronicle('wonder', msg, wx, wy, null);
+    this.emitVignette({ kind: 'wonder', title: isLight ? 'Lighthouse Chartered' : 'Abbey Chartered', text: msg, x: wx, y: wy, force: true });
+    return b;
+  }
+
+  /** World-Touch Implement 3: Seed an Ancient Grove restoring lush timber & fertile soil around (wx, wy). */
+  seedAncientGrove(wx, wy) {
+    const s = this.terrain.size;
+    const cx = Math.round(wx);
+    const cy = Math.round(wy);
+    let planted = 0;
+    for (let dy = -7; dy <= 7; dy++) {
+      const ny = cy + dy;
+      if (ny < 1 || ny >= s - 1) continue;
+      for (let dx = -7; dx <= 7; dx++) {
+        const nx = cx + dx;
+        if (nx < 1 || nx >= s - 1) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > 7.2) continue;
+        const idx = ny * s + nx;
+        if (this.terrain.waterDepth[idx] > 0.06) continue;
+        const boost = (1 - d / 7.5);
+        this.terrain.forest[idx] = Math.min(0.96, this.terrain.forest[idx] + boost * 0.65);
+        this.terrain.fertility[idx] = Math.min(0.98, this.terrain.fertility[idx] + boost * 0.35);
+        planted++;
+      }
+    }
+    if (planted > 0) {
+      this.addChronicle('ecology', `An Ancient Grove took root near (${cx}, ${cy}), healing the valley soil.`, wx, wy, null);
+    }
+    return planted > 0;
+  }
+
+  /** World-Touch Implement 4: Raise a Stone Causeway across shallow water or marsh so footpaths & carts can cross. */
+  raiseStoneCauseway(wx, wy) {
+    const s = this.terrain.size;
+    const cx = Math.round(wx);
+    const cy = Math.round(wy);
+    const targetElev = this.terrain.effectiveSeaLevel + 0.95;
+    let raised = 0;
+    for (let dy = -3; dy <= 3; dy++) {
+      const ny = cy + dy;
+      if (ny < 2 || ny >= s - 2) continue;
+      for (let dx = -3; dx <= 3; dx++) {
+        const nx = cx + dx;
+        if (nx < 2 || nx >= s - 2) continue;
+        const d = Math.hypot(dx, dy);
+        if (d > 3.2) continue;
+        const idx = ny * s + nx;
+        const lift = (1 - d / 3.5);
+        if (this.terrain.elevation[idx] < targetElev) {
+          this.terrain.elevation[idx] = this.terrain.elevation[idx] * (1 - lift) + targetElev * lift;
+          this.terrain.riverDepth[idx] = Math.max(0, this.terrain.riverDepth[idx] * (1 - lift));
+          this.roads.wear[idx] = Math.max(this.roads.wear[idx], 26 * lift);
+          raised++;
+        }
+      }
+    }
+    this.terrain._computeSlope();
+    this.terrain.updateWaterAndClimate(this.params, this.tick);
+    if (raised > 0) {
+      this.addChronicle('infrastructure', `A raised stone causeway emerged at (${cx}, ${cy}), opening a dry crossing.`, wx, wy, null);
+    }
+    return raised > 0;
   }
 
   step(ticks = 1) {
@@ -4706,6 +5091,9 @@ class World {
     w.market = { ...this.market };
     w.chronicle = this.chronicle.map((c) => ({ ...c }));
     w.telemetry = this.telemetry.map((t) => ({ ...t }));
+    w.vignettes = this.vignettes.map((v) => ({ ...v }));
+    w.nextVignetteId = this.nextVignetteId;
+    w.lastVignetteYear = this.lastVignetteYear;
     return w;
   }
 
@@ -4733,6 +5121,9 @@ class World {
       market: { ...this.market },
       chronicle: this.chronicle.map((c) => ({ ...c })),
       telemetry: this.telemetry.map((t) => ({ ...t })),
+      vignettes: this.vignettes.map((v) => ({ ...v })),
+      nextVignetteId: this.nextVignetteId,
+      lastVignetteYear: this.lastVignetteYear,
     };
   }
 
@@ -4758,6 +5149,9 @@ class World {
     w.market = { ...data.market };
     w.chronicle = data.chronicle.map((c) => ({ ...c }));
     w.telemetry = data.telemetry.map((t) => ({ ...t }));
+    w.vignettes = (data.vignettes || []).map((v) => ({ ...v }));
+    w.nextVignetteId = data.nextVignetteId || 1;
+    w.lastVignetteYear = data.lastVignetteYear ?? -10;
     return w;
   }
 }
@@ -4817,6 +5211,243 @@ function loadGameAssets(onReady) {
       if (loaded === keys.length && onReady) onReady(GAME_SPRITES);
     };
     img.src = SPRITE_URIS[k];
+  }
+}
+
+
+// === src/audio.js ===
+/**
+ * Organic Polis — Zoom-Reactive Procedural Web Audio Soundscape (Zero External Files)
+ *
+ * Smoothly crossfades by camera zoom depth:
+ * - Valley Overview (zoom < 2.8x): rolling coastal ocean surf & upland breeze
+ * - Street & Household Close-Up (zoom >= 2.8x): cozy hearth fire warmth, subtle
+ *   blacksmith anvil clinks, and occasional coastal gull calls
+ * - Tactile World-Touch Chimes: harmonic bronze Market Bell, stone mason thud, and grove chime
+ */
+class SoundscapeEngine {
+  constructor() {
+    this.enabled = false;
+    this.ctx = null;
+    this.masterGain = null;
+    this.surfGain = null;
+    this.surfFilter = null;
+    this.hearthGain = null;
+    this._lastAmbientMs = 0;
+  }
+
+  toggle() {
+    if (!this.enabled) {
+      this.enable();
+    } else {
+      this.disable();
+    }
+    return this.enabled;
+  }
+
+  enable() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!this.ctx) {
+        this.ctx = new AC();
+        this._buildGraph();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      this.enabled = true;
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(0.32, now, 0.35);
+    } catch {
+      this.enabled = false;
+    }
+  }
+
+  disable() {
+    this.enabled = false;
+    if (this.ctx && this.masterGain) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.25);
+    }
+  }
+
+  _buildGraph() {
+    const ctx = this.ctx;
+    this.masterGain = ctx.createGain();
+    this.masterGain.gain.value = 0.0001;
+    this.masterGain.connect(ctx.destination);
+
+    // 4-second looping pink-ish noise buffer for coastal surf & warm hearth crackle
+    const sr = ctx.sampleRate;
+    const len = sr * 4;
+    const buf = ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+      b6 = white * 0.115926;
+    }
+
+    // Layer 1: Coastal Ocean Surf & Valley Wind
+    const surfSrc = ctx.createBufferSource();
+    surfSrc.buffer = buf;
+    surfSrc.loop = true;
+    this.surfFilter = ctx.createBiquadFilter();
+    this.surfFilter.type = 'lowpass';
+    this.surfFilter.frequency.value = 420;
+    this.surfGain = ctx.createGain();
+    this.surfGain.gain.value = 0.25;
+    surfSrc.connect(this.surfFilter);
+    this.surfFilter.connect(this.surfGain);
+    this.surfGain.connect(this.masterGain);
+    surfSrc.start();
+
+    // Layer 2: Street-Level Cozy Hearth Warmth (bandpass rumble)
+    const hearthSrc = ctx.createBufferSource();
+    hearthSrc.buffer = buf;
+    hearthSrc.loop = true;
+    const hearthFilter = ctx.createBiquadFilter();
+    hearthFilter.type = 'bandpass';
+    hearthFilter.frequency.value = 1100;
+    hearthFilter.Q.value = 0.9;
+    this.hearthGain = ctx.createGain();
+    this.hearthGain.gain.value = 0.0;
+    hearthSrc.connect(hearthFilter);
+    hearthFilter.connect(this.hearthGain);
+    this.hearthGain.connect(this.masterGain);
+    hearthSrc.start();
+  }
+
+  /**
+   * Called each animation frame to crossfade surf/wind vs street hearth/forge by camera zoom!
+   */
+  update(zoom, timeSec, nearWater = false) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    // Slow 7-second coastal tide wave swell
+    const waveSwell = 0.55 + 0.45 * Math.sin(timeSec * 0.85);
+    const streetFactor = Math.max(0, Math.min(1, (zoom - 2.4) / 3.2));
+    const macroFactor = 1 - streetFactor * 0.65;
+
+    this.surfFilter.frequency.setTargetAtTime(260 + waveSwell * 320, now, 0.2);
+    this.surfGain.gain.setTargetAtTime((0.14 + waveSwell * 0.14) * macroFactor * (nearWater ? 1.25 : 0.9), now, 0.25);
+    this.hearthGain.gain.setTargetAtTime(0.18 * streetFactor, now, 0.25);
+
+    // Subtle organic micro-sounds every 3-6 seconds (blacksmith ping at street zoom, distant gull at macro zoom)
+    const nowMs = timeSec * 1000;
+    if (nowMs - this._lastAmbientMs > 3600 + Math.random() * 2800) {
+      this._lastAmbientMs = nowMs;
+      if (streetFactor > 0.45 && Math.random() < 0.6) {
+        this._playAnvilClink();
+      } else if (streetFactor < 0.5 && Math.random() < 0.45) {
+        this._playCoastalGull();
+      }
+    }
+  }
+
+  _playAnvilClink() {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1480 + Math.random() * 220, now);
+    g.gain.setValueAtTime(0.035, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  _playCoastalGull() {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    const base = 1650 + Math.random() * 260;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.72, now + 0.28);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.018, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.34);
+  }
+
+  /** Warm harmonic bronze bell for Market Bells, completed Wonders & Story Vignettes. */
+  playBell(pitch = 440) {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const partials = [
+      [1.0, 0.14, 2.2],
+      [2.0, 0.07, 1.5],
+      [2.99, 0.04, 1.0],
+    ];
+    for (const [mult, amp, dur] of partials) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(pitch * mult, now);
+      g.gain.setValueAtTime(amp, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    }
+  }
+
+  playStonePlace() {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.16);
+    g.gain.setValueAtTime(0.18, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  playGroveRustle() {
+    if (!this.enabled || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.07);
+      g.gain.setValueAtTime(0.06, now + i * 0.07);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.55);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + i * 0.07);
+      osc.stop(now + i * 0.07 + 0.6);
+    });
   }
 }
 
@@ -4965,6 +5596,8 @@ class TerrariumRenderer {
       followAgentId = null,
       districtBox = null,
       marqueeRect = null,
+      clipRect = null,
+      preserveHits = false,
       interp = 0,
       timeSec = 0,
       dayNight = false,
@@ -4973,7 +5606,14 @@ class TerrariumRenderer {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    // Seasonal & sunlit lighting (bright Mediterranean/European coastal daylight by default like photo-1!)
+    // Optional horizontal clip region for Parallel Universe Curtain Wipe mode!
+    if (clipRect) {
+      ctx.beginPath();
+      ctx.rect(clipRect.x, 0, clipRect.w, this.height);
+      ctx.clip();
+    }
+
+    // Seasonal & sunlit lighting (bright coastal daylight by default)
     const seasonPhase = (world.tick % TICKS_PER_YEAR) / TICKS_PER_YEAR;
     const winterAmt = Math.max(0, Math.sin((seasonPhase - 0.62) * Math.PI * 2)) * (0.22 + world.params.winterSeverity * 0.55);
     const autumnAmt = Math.max(0, Math.sin((seasonPhase - 0.38) * Math.PI * 2));
@@ -4981,6 +5621,7 @@ class TerrariumRenderer {
     const sunElev = dayNight ? 0.55 + 0.45 * Math.sin(dayPhase * Math.PI * 2) : 0.96;
     const duskGlow = dayNight ? Math.max(0, 1 - Math.abs(sunElev - 0.38) * 3.5) : 0.08;
     const isNight = dayNight && sunElev < 0.34;
+    const focusActive = selectedDynastyId !== null || selectedBuildingId !== null;
 
     // 1. Atmospheric Sky & Distant Horizon Backdrop
     const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
@@ -5021,8 +5662,8 @@ class TerrariumRenderer {
       this._renderDistrictBoxOnTerrain(ctx, world, cam, districtBox);
     }
 
-    // 6. Depth-Sorted 3D World Objects (Trees, Illustrated Buildings, Ruins, Gravestones, Villagers, Carts, Boats)
-    this.hitTargets = [];
+    // 6. Depth-Sorted 3D World Objects with Semantic Zoom LOD
+    if (!preserveHits) this.hitTargets = [];
     const drawables = [];
     const t = world.terrain;
 
@@ -5049,7 +5690,7 @@ class TerrariumRenderer {
       });
     }
 
-    // 6b. Illustrated Buildings & Ruins
+    // 6b. Illustrated Buildings, Wonders & Ruins
     const bList = world.buildings.list;
     for (let i = 0; i < bList.length; i++) {
       const b = bList[i];
@@ -5067,41 +5708,47 @@ class TerrariumRenderer {
       });
     }
 
-    // 6c. Memorial Gravestones
+    // 6c. Memorial Gravestones (Semantic LOD: hidden at macro overview unless belonging to selected dynasty!)
     const graves = world.dynasties.gravestones;
-    const showAllGraves = cam.zoom >= 1.35 || lens === 'dynasty';
-    for (let i = 0; i < graves.length; i++) {
-      const g = graves[i];
-      const isSelectedDyn = selectedDynastyId !== null && g.dynastyId === selectedDynastyId;
-      if (!showAllGraves && !isSelectedDyn && i % 4 !== 0) continue;
-      const elev = t.sample(t.elevation, g.x, g.y);
-      if (t.waterDepth[t.idx(g.x, g.y)] > 0.35 && !isSelectedDyn) continue;
-      const p = this.project(g.x, g.y, elev, cam);
-      if (p.sx < -25 || p.sx > this.width + 25 || p.sy < -25 || p.sy > this.height + 25) continue;
-      drawables.push({
-        kind: 'grave',
-        depth: p.depth + 0.08,
-        sx: p.sx,
-        sy: p.sy,
-        scale: p.scale,
-        g,
-        isSelectedDyn,
-      });
+    if (cam.zoom >= 2.6 || lens === 'dynasty' || selectedDynastyId !== null) {
+      for (let i = 0; i < graves.length; i++) {
+        const g = graves[i];
+        const isSelectedDyn = selectedDynastyId !== null && g.dynastyId === selectedDynastyId;
+        if (cam.zoom < 2.6 && !isSelectedDyn && lens !== 'dynasty') continue;
+        if (cam.zoom < 4.0 && !isSelectedDyn && i % 3 !== 0) continue;
+        const elev = t.sample(t.elevation, g.x, g.y);
+        if (t.waterDepth[t.idx(g.x, g.y)] > 0.35 && !isSelectedDyn) continue;
+        const p = this.project(g.x, g.y, elev, cam);
+        if (p.sx < -25 || p.sx > this.width + 25 || p.sy < -25 || p.sy > this.height + 25) continue;
+        drawables.push({
+          kind: 'grave',
+          depth: p.depth + 0.08,
+          sx: p.sx,
+          sy: p.sy,
+          scale: p.scale,
+          g,
+          isSelectedDyn,
+        });
+      }
     }
 
-    // 6d. Detailed Living Villagers, Covered Ox-Carts & Sailboats
+    // 6d. Detailed Living Villagers, Covered Ox-Carts & Sailboats (Semantic LOD scales cleanly with zoom!)
     const agents = world.agents;
     const alpha = Math.max(0, Math.min(1, interp));
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       if (!a.alive) continue;
+      // At macro valley zoom, keep boats + select carts visible and skip dense pedestrian clutter
+      const isFollowed = followAgentId === a.id;
+      const isSelDyn = selectedDynastyId !== null && a.dynastyId === selectedDynastyId;
+      if (cam.zoom < 2.35 && a.mode === 'foot' && !isFollowed && !isSelDyn && i % 3 !== 0) continue;
+
       const ax = a.prevX + (a.x - a.prevX) * alpha;
       const ay = a.prevY + (a.y - a.prevY) * alpha;
       const elev = Math.max(t.effectiveSeaLevel, t.sample(t.elevation, ax, ay));
       const p = this.project(ax, ay, elev, cam);
       if (p.sx < -50 || p.sx > this.width + 50 || p.sy < -50 || p.sy > this.height + 50) continue;
 
-      // Screen-space horizontal facing direction
       const vx = a.x - a.prevX;
       const vy = a.y - a.prevY;
       const screenVx = vx * Math.cos(cam.yaw) - vy * Math.sin(cam.yaw);
@@ -5126,7 +5773,7 @@ class TerrariumRenderer {
       if (d.kind === 'tree') {
         this._drawTree(ctx, d, winterAmt, autumnAmt, timeSec, lens);
       } else if (d.kind === 'building') {
-        this._drawBuilding(ctx, d, world, cam, selectedDynastyId, selectedBuildingId, timeSec, lens);
+        this._drawBuilding(ctx, d, world, cam, selectedDynastyId, selectedBuildingId, timeSec, lens, focusActive, isNight);
       } else if (d.kind === 'grave') {
         this._drawGrave(ctx, d, world, selectedDynastyId, cam.zoom);
       } else if (d.kind === 'agent') {
@@ -5134,17 +5781,12 @@ class TerrariumRenderer {
       }
     }
 
-    // 7. Soft Atmospheric Horizon Mist Veil on upper sky edge (like photo-1.jpg!)
-    if (lens === 'normal' && !isNight && cam.zoom < 3.0) {
-      const mistH = this.height * 0.24;
-      const mistGrad = ctx.createLinearGradient(0, 0, 0, mistH);
-      mistGrad.addColorStop(0, 'rgba(195, 222, 238, 0.42)');
-      mistGrad.addColorStop(1, 'rgba(195, 222, 238, 0)');
-      ctx.fillStyle = mistGrad;
-      ctx.fillRect(0, 0, this.width, mistH);
+    // 7. Living Atmosphere: Drifting Cloud Shadows, Circling Coastal Gulls & Horizon Mist
+    if (lens === 'normal') {
+      this._renderLivingAtmosphere(ctx, world, cam, timeSec, isNight);
     }
 
-    // 8. Highlighted Dynasty Ancestral Pins
+    // 8. Highlighted Dynasty Ancestral Pins & Migration Arc
     if (selectedDynastyId !== null) {
       this._renderSelectedDynastyPins(ctx, world, cam, selectedDynastyId, timeSec);
     }
@@ -5154,8 +5796,10 @@ class TerrariumRenderer {
       this._renderMarquee(ctx, marqueeRect);
     }
 
-    // 10. Compass Rose & Zoom Depth Readout
-    this._renderCompass(ctx, cam);
+    // 10. Compass Rose & Zoom Depth Readout (skip duplicate in right half of curtain wipe)
+    if (!clipRect || clipRect.x === 0) {
+      this._renderCompass(ctx, cam);
+    }
 
     ctx.restore();
   }
@@ -5592,21 +6236,33 @@ class TerrariumRenderer {
     }
   }
 
-  _drawBuilding(ctx, d, world, cam, selectedDynastyId, selectedBuildingId, timeSec, lens) {
+  _drawBuilding(ctx, d, world, cam, selectedDynastyId, selectedBuildingId, timeSec, lens, focusActive = false, isNight = false) {
     const { b, sx, sy, scale } = d;
     const dyn = b.dynastyId ? world.dynasties.dynasties.get(b.dynastyId) : null;
-    const crest = dyn ? dyn.crestColor : '#c7974d';
+    const crest = dyn ? dyn.crestColor : '#d9a44b';
     const isSelDyn = selectedDynastyId !== null && b.dynastyId === selectedDynastyId;
     const isSelBld = selectedBuildingId !== null && b.id === selectedBuildingId;
+    const isWonder = b.type === 'marketbell' || b.type === 'lighthouse' || b.type === 'abbey';
+    const prog = typeof b.buildProgress === 'number' ? b.buildProgress : 1.0;
 
     const isRuin = b.state !== 'active';
-    const spriteKey = isRuin ? 'ruin' : b.type;
+    const spriteKey = isRuin
+      ? 'ruin'
+      : b.type === 'lighthouse'
+        ? (prog < 0.45 ? 'ruin' : 'citadel')
+        : b.type === 'abbey'
+          ? (prog < 0.45 ? 'ruin' : 'manor')
+          : b.type === 'marketbell'
+            ? 'aqueduct'
+            : b.type;
     const sprite = GAME_SPRITES[spriteKey] || GAME_SPRITES.hut;
 
-    // Rich painterly scale proportional to building class & story height
     const typeMult =
-      b.type === 'citadel' ? 4.4
+      b.type === 'lighthouse' ? 4.65
+      : b.type === 'abbey' ? 4.35
+      : b.type === 'citadel' ? 4.4
       : b.type === 'manor' ? 4.1
+      : b.type === 'marketbell' ? 3.25
       : b.type === 'warehouse' ? 3.55
       : b.type === 'townhouse' ? 3.15 + (b.stories - 1) * 0.38
       : b.type === 'watermill' || b.type === 'workshop' ? 3.35
@@ -5615,13 +6271,16 @@ class TerrariumRenderer {
       : 2.95;
 
     const drawSize = Math.max(15, b.radius * scale * typeMult * 0.72);
-    const hitR = Math.max(10, drawSize * 0.42);
+    const hitR = Math.max(10, drawSize * 0.44);
     this.hitTargets.push({ kind: 'building', entity: b, sx, sy: sy - drawSize * 0.3, r: hitR });
 
     ctx.save();
     ctx.translate(sx, sy);
 
-    // Selection halo / Dynasty highlight aura around parcel foundation
+    // Focus Dimming: gently soften unrelated buildings when inspecting a specific Household or Dynasty!
+    const dimOthers = focusActive && !isSelBld && !isSelDyn && !isWonder;
+    if (dimOthers) ctx.globalAlpha = 0.54;
+
     if (isSelBld || isSelDyn || lens === 'dynasty') {
       ctx.strokeStyle = isSelBld ? '#ffd978' : crest;
       ctx.fillStyle = isSelBld ? 'rgba(255, 217, 120, 0.24)' : 'rgba(255, 255, 255, 0.08)';
@@ -5632,7 +6291,6 @@ class TerrariumRenderer {
       ctx.stroke();
     }
 
-    // Soft warm ground contact shadow
     if (b.state !== 'sunken') {
       ctx.fillStyle = 'rgba(20, 28, 20, 0.28)';
       ctx.beginPath();
@@ -5640,23 +6298,146 @@ class TerrariumRenderer {
       ctx.fill();
     }
 
-    if (sprite) {
+    if (b.type === 'marketbell' && b.state === 'active') {
+      // Bespoke painterly Crossroads Market Bell Pavilion & striped awnings!
+      const s = drawSize * 0.48;
+      // Cobblestone plaza base
+      ctx.fillStyle = '#c9beaa';
+      ctx.strokeStyle = '#7c6e58';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * 1.05, s * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Striped market stalls
+      ctx.fillStyle = '#c74c36';
+      ctx.fillRect(-s * 0.82, -s * 0.42, s * 0.45, s * 0.24);
+      ctx.fillStyle = '#f4ead2';
+      ctx.fillRect(-s * 0.68, -s * 0.42, s * 0.15, s * 0.24);
+      ctx.fillStyle = '#3c8596';
+      ctx.fillRect(s * 0.36, -s * 0.38, s * 0.44, s * 0.22);
+      ctx.fillStyle = '#f4ead2';
+      ctx.fillRect(s * 0.52, -s * 0.38, s * 0.14, s * 0.22);
+      // Timber belfry arch
+      ctx.strokeStyle = '#5c3c22';
+      ctx.lineWidth = Math.max(2, s * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.26, 0);
+      ctx.lineTo(-s * 0.26, -s * 0.92);
+      ctx.lineTo(s * 0.26, -s * 0.92);
+      ctx.lineTo(s * 0.26, 0);
+      ctx.stroke();
+      // Terracotta belfry roof
+      ctx.fillStyle = '#c85a32';
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.42, -s * 0.88);
+      ctx.lineTo(0, -s * 1.28);
+      ctx.lineTo(s * 0.42, -s * 0.88);
+      ctx.closePath();
+      ctx.fill();
+      // Gently swaying golden bronze bell
+      const swing = Math.sin(timeSec * 2.8 + b.id) * 0.18;
+      ctx.save();
+      ctx.translate(0, -s * 0.86);
+      ctx.rotate(swing);
+      ctx.fillStyle = '#ecc05a';
+      ctx.strokeStyle = '#754e16';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.14, s * 0.34);
+      ctx.quadraticCurveTo(-s * 0.12, s * 0.04, 0, 0);
+      ctx.quadraticCurveTo(s * 0.12, s * 0.04, s * 0.14, s * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (sprite) {
       const aspect = sprite.width / sprite.height;
       const drawW = drawSize * (aspect >= 1 ? 1.0 : aspect);
       const drawH = drawSize * (aspect >= 1 ? 1.0 / aspect : 1.0);
-
-      // Deterministic horizontal orientation aligned to curved street angle (keeps lighting coherent!)
       const flip = Math.cos(b.angle + cam.yaw) < 0 ? -1 : 1;
 
       ctx.save();
       if (b.state === 'sunken') {
-        ctx.globalAlpha = 0.68;
+        ctx.globalAlpha *= 0.68;
       } else if (lens !== 'normal' && !isSelDyn && !isSelBld) {
-        ctx.globalAlpha = 0.72;
+        ctx.globalAlpha *= 0.72;
       }
       if (flip < 0) ctx.scale(-1, 1);
-      ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.84, drawW, drawH);
+      // Monuments under construction rise visually as carts deliver stone!
+      if (prog < 1.0) {
+        const visH = Math.max(0.32, prog);
+        ctx.drawImage(
+          sprite,
+          0,
+          sprite.height * (1 - visH),
+          sprite.width,
+          sprite.height * visH,
+          -drawW * 0.5,
+          -drawH * (0.84 * visH),
+          drawW,
+          drawH * visH
+        );
+      } else {
+        ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.84, drawW, drawH);
+      }
       ctx.restore();
+
+      // Wooden scaffolding & brass progress badge while Monument is under construction!
+      if (prog < 1.0 && b.state === 'active') {
+        ctx.strokeStyle = '#9c7244';
+        ctx.lineWidth = Math.max(1.2, drawSize * 0.025);
+        for (const px of [-drawW * 0.32, 0, drawW * 0.32]) {
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, -drawH * 0.72);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.35, -drawH * 0.36);
+        ctx.lineTo(drawW * 0.35, -drawH * 0.36);
+        ctx.stroke();
+
+        // Compact gold progress bar
+        const bw = Math.max(36, drawW * 0.62);
+        ctx.fillStyle = 'rgba(28, 20, 14, 0.88)';
+        ctx.fillRect(-bw * 0.5, -drawH * 0.86, bw, 7);
+        ctx.fillStyle = '#f0c45c';
+        ctx.fillRect(-bw * 0.5 + 1, -drawH * 0.86 + 1, (bw - 2) * prog, 5);
+      }
+
+      // Completed Coastal Great Lighthouse: Luminous Glass Lantern & Sweeping Volumetric Beacon!
+      if (b.type === 'lighthouse' && prog >= 1.0 && b.state === 'active') {
+        const topY = -drawH * 0.84;
+        const beamAng = timeSec * 0.75 + b.id;
+        const beamLen = drawSize * (isNight ? 3.2 : 1.75);
+        ctx.save();
+        ctx.translate(0, topY);
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, beamLen);
+        grad.addColorStop(0, isNight ? 'rgba(255, 232, 148, 0.78)' : 'rgba(255, 236, 165, 0.42)');
+        grad.addColorStop(1, 'rgba(255, 232, 148, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, beamLen, beamAng - 0.22, beamAng + 0.22);
+        ctx.closePath();
+        ctx.fill();
+        // Glowing beacon orb
+        ctx.fillStyle = '#fff3b8';
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(3.5, drawSize * 0.085), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Completed Hilltop Abbey: Warm golden sanctuary halo
+      if (b.type === 'abbey' && prog >= 1.0 && b.state === 'active') {
+        ctx.strokeStyle = 'rgba(240, 206, 114, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, drawW * 0.52, drawH * 0.22, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Shimmering water wave ripple lapping across sunken flood ruins
       if (b.state === 'sunken') {
@@ -5667,37 +6448,51 @@ class TerrariumRenderer {
         ctx.stroke();
       }
 
-      // Cozy animated curling hearth smoke from active homes/workshops/manors (just like photo-1!)
+      // Warm twilight lantern window glow at dusk/night!
+      if (isNight && b.state === 'active' && lens === 'normal' && drawSize > 18) {
+        const glowR = drawSize * 0.26;
+        const lg = ctx.createRadialGradient(0, -drawH * 0.34, 1, 0, -drawH * 0.34, glowR);
+        lg.addColorStop(0, 'rgba(255, 204, 108, 0.55)');
+        lg.addColorStop(1, 'rgba(255, 180, 76, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(0, -drawH * 0.34, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cozy chimney smoke wisps (Semantic LOD: fade in smoothly at neighborhood zoom >= 2.2!)
       if (
         b.state === 'active' &&
         lens === 'normal' &&
-        drawSize > 22 &&
+        cam.zoom >= 2.1 &&
+        drawSize > 24 &&
         (b.type === 'hut' || b.type === 'farm' || b.type === 'townhouse' || b.type === 'workshop' || b.type === 'lodge' || b.type === 'manor')
       ) {
+        const smokeAlpha = Math.min(1, (cam.zoom - 2.0) / 1.5);
         for (let p = 0; p < 3; p++) {
           const cycle = (timeSec * 0.42 + b.id * 0.37 + p * 0.33) % 1;
           const smX = Math.sin(cycle * 5 + b.id) * (drawSize * 0.08) + cycle * drawSize * 0.12;
           const smY = -drawH * 0.82 - cycle * drawH * 0.48;
           const smR = (2.2 + cycle * 4.5) * (drawSize / 48);
-          ctx.fillStyle = `rgba(246, 248, 250, ${(1 - cycle) * 0.42})`;
+          ctx.fillStyle = `rgba(246, 248, 250, ${(1 - cycle) * 0.4 * smokeAlpha})`;
           ctx.beginPath();
           ctx.arc(smX, smY, Math.max(1.2, smR), 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Crisp heraldic banner crest on house roof when zoomed in or selected
-      if ((cam.zoom >= 2.2 || isSelDyn || isSelBld) && b.dynastyId) {
+      // Heraldic crest pin only on selected dynasty/building (keeps overview uncluttered!)
+      if ((isSelDyn || isSelBld) && b.dynastyId) {
         ctx.fillStyle = crest;
         ctx.strokeStyle = '#fff5e0';
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(0, -drawH * 0.88, Math.max(2.6, Math.min(5.2, cam.zoom * 1.1)), 0, Math.PI * 2);
+        ctx.arc(0, -drawH * 0.88, Math.max(3.2, Math.min(5.5, cam.zoom * 1.1)), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
 
-      // Floating house nameplate strictly on selected household so village roofs stay uncluttered!
+      // Floating house nameplate strictly on selected household
       if (isSelBld && b.state === 'active') {
         const label = b.label;
         ctx.font = '700 11px Georgia, serif';
@@ -5783,8 +6578,17 @@ class TerrariumRenderer {
         ctx.restore();
       }
     } else if (a.mode === 'cart') {
+      // Semantic LOD: at macro overview, show subtle caravan dot; bloom into full covered ox-cart at zoom >= 2.2!
+      if (cam.zoom < 2.2 && !isFollowed && !isSelDyn) {
+        ctx.fillStyle = '#c88c44';
+        ctx.beginPath();
+        ctx.arc(0, -1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
       const sprite = GAME_SPRITES.cart;
-      const sz = Math.max(13, scale * 2.05);
+      const sz = Math.max(13, scale * 2.0);
       this.hitTargets.push({ kind: 'agent', entity: a, sx, sy: sy - sz * 0.3, r: Math.max(10, sz * 0.45) });
 
       ctx.fillStyle = 'rgba(20, 22, 16, 0.28)';
@@ -5803,8 +6607,18 @@ class TerrariumRenderer {
         ctx.restore();
       }
     } else {
+      // Semantic Zoom LOD: at valley overview (< 2.6x), render delicate warm commuter specks so landscape breathes!
+      if (cam.zoom < 2.6 && !isFollowed && !isSelDyn) {
+        ctx.fillStyle = 'rgba(252, 238, 205, 0.72)';
+        ctx.beginPath();
+        ctx.arc(0, -1.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
       const sprite = GAME_SPRITES[villagerSpriteKey(a.vocation)];
-      const h = Math.max(11, Math.min(54, scale * 1.75));
+      const h = Math.max(12, Math.min(54, scale * 1.72));
       const w = sprite ? h * (sprite.width / sprite.height) : h * 0.6;
       this.hitTargets.push({ kind: 'agent', entity: a, sx, sy: sy - h * 0.45, r: Math.max(9, h * 0.52) });
 
@@ -5813,11 +6627,13 @@ class TerrariumRenderer {
       ctx.ellipse(0, 1, Math.max(3, w * 0.42), Math.max(1.8, w * 0.2), 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = isFollowed ? '#ffe078' : crest;
-      ctx.lineWidth = isFollowed ? 2.4 : isSelDyn ? 1.8 : 1.15;
-      ctx.beginPath();
-      ctx.ellipse(0, 1, Math.max(3.6, w * 0.48), Math.max(2.1, w * 0.24), 0, 0, Math.PI * 2);
-      ctx.stroke();
+      if (isFollowed || isSelDyn) {
+        ctx.strokeStyle = isFollowed ? '#ffe078' : crest;
+        ctx.lineWidth = isFollowed ? 2.4 : 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, Math.max(4, w * 0.52), Math.max(2.2, w * 0.26), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       if (sprite) {
         ctx.save();
@@ -5829,7 +6645,6 @@ class TerrariumRenderer {
         ctx.restore();
       }
 
-      // Clean selective nameplate for followed citizen or selected dynasty at ultra-deep zoom!
       if (isFollowed || (cam.zoom >= 6.4 && isSelDyn)) {
         const tag = `${a.name} · ${a.vocation}`;
         ctx.font = '600 10px system-ui, sans-serif';
@@ -5847,6 +6662,61 @@ class TerrariumRenderer {
       }
     }
 
+    ctx.restore();
+  }
+
+  /**
+   * Living Atmosphere: slow sun-dappled drifting cloud shadows across hills,
+   * graceful coastal gulls banking over the estuary bay, and soft distant horizon mist.
+   */
+  _renderLivingAtmosphere(ctx, world, cam, timeSec, isNight) {
+    ctx.save();
+    // 1. Drifting translucent cloud shadows across the valley
+    if (!isNight && cam.zoom < 4.5) {
+      for (let c = 0; c < 4; c++) {
+        const cx = ((timeSec * (11 + c * 3) + c * 340) % (this.width + 420)) - 210;
+        const cy = this.height * (0.22 + c * 0.19) + Math.sin(timeSec * 0.2 + c) * 28;
+        const rx = 140 + c * 35;
+        const ry = 55 + c * 14;
+        const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, rx);
+        grad.addColorStop(0, 'rgba(18, 42, 56, 0.085)');
+        grad.addColorStop(1, 'rgba(18, 42, 56, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 2. Graceful white coastal gulls circling over the estuary bay
+    const mouth = world.terrain.riverMouth;
+    const baseP = this.project(mouth.x, mouth.y + 8, 9, cam);
+    if (baseP.sx > -200 && baseP.sx < this.width + 200) {
+      ctx.strokeStyle = isNight ? 'rgba(200, 218, 232, 0.4)' : 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 1.4;
+      for (let g = 0; g < 6; g++) {
+        const ang = timeSec * (0.38 + (g % 3) * 0.09) + g * 1.15;
+        const rad = (48 + g * 18) * Math.min(1.6, cam.zoom * 0.65);
+        const gx = baseP.sx + Math.cos(ang) * rad;
+        const gy = baseP.sy + Math.sin(ang) * rad * 0.45;
+        const wing = 3.2 + Math.sin(timeSec * 6.5 + g * 2) * 1.8;
+        ctx.beginPath();
+        ctx.moveTo(gx - 4.5, gy - wing * 0.6);
+        ctx.quadraticCurveTo(gx - 1.5, gy - wing, gx, gy);
+        ctx.quadraticCurveTo(gx + 1.5, gy - wing, gx + 4.5, gy - wing * 0.6);
+        ctx.stroke();
+      }
+    }
+
+    // 3. Soft sunlit mountain horizon mist
+    if (!isNight && cam.zoom < 3.0) {
+      const mistH = this.height * 0.22;
+      const mistGrad = ctx.createLinearGradient(0, 0, 0, mistH);
+      mistGrad.addColorStop(0, 'rgba(195, 222, 238, 0.42)');
+      mistGrad.addColorStop(1, 'rgba(195, 222, 238, 0)');
+      ctx.fillStyle = mistGrad;
+      ctx.fillRect(0, 0, this.width, mistH);
+    }
     ctx.restore();
   }
 
@@ -6004,6 +6874,7 @@ function describeErrand(a) {
   if (a.mode === 'boat') return 'Sailing estuary trade & fishing waters';
   if (a.tripType === 'migrate') return 'Relocating uphill away from floodwaters';
   if (a.tripType === 'quarry') return 'Quarrying reusable stone from ancient ruins';
+  if (a.tripType === 'build') return 'Hauling cut stone & timber to a chartered monument';
   if (a.tripType === 'market') return a.mode === 'cart' ? 'Hauling goods by ox-cart to market' : 'Trading provisions in the town square';
   if (a.tripType === 'commute') return 'Returning home along worn lanes';
   const map = {
@@ -6024,14 +6895,12 @@ function buildAppShell(rootEl) {
       <div class="brand">
         <div class="brand-emblem" aria-hidden="true">OP</div>
         <h1>Organic Polis</h1>
-      </div>
-
-      <div class="ledger-strip" id="ledger-strip" aria-label="City ledger">
-        <div class="ledger-pill"><span class="ledger-label">Pop</span><strong id="led-pop">0</strong></div>
-        <div class="ledger-pill"><span class="ledger-label">Houses</span><strong id="led-bld">0</strong></div>
-        <div class="ledger-pill"><span class="ledger-label">Dynasties</span><strong id="led-dyn">0</strong></div>
-        <div class="ledger-pill"><span class="ledger-label">Bridges</span><strong id="led-brg">0</strong></div>
-        <div class="ledger-pill"><span class="ledger-label">Gini</span><strong id="led-gini">0.00</strong></div>
+        <div class="ledger-strip" id="ledger-strip" aria-label="City ledger" style="margin-left:6px;">
+          <div class="ledger-pill"><span class="ledger-label">Pop</span><strong id="led-pop">0</strong></div>
+          <div class="ledger-pill"><span class="ledger-label">Houses</span><strong id="led-bld">0</strong></div>
+          <div class="ledger-pill"><span class="ledger-label">Dynasties</span><strong id="led-dyn">0</strong></div>
+          <div class="ledger-pill"><span class="ledger-label">Gini</span><strong id="led-gini">0.00</strong></div>
+        </div>
       </div>
 
       <div class="topbar-group">
@@ -6049,18 +6918,20 @@ function buildAppShell(rootEl) {
           <button data-speed="50">50x</button>
         </div>
 
-        <button class="btn" id="btn-section-zoom" title="Drag a box on the map to zoom into any neighborhood or district (or hold Z + drag)">Zoom Section</button>
-        <button class="btn btn-fork" id="btn-fork">Fork Parallel Timeline</button>
-        <button class="btn" id="btn-cam-lock" style="display:none;" title="Sync pan, orbit & zoom between Universe A and Universe B">Cam Lock: ON</button>
-        <button class="btn" id="btn-new-seed" title="Generate a fresh procedural watershed valley">New Valley</button>
-        <button class="btn" id="btn-toggle-sidebar" title="Show or hide Variables & Chronicle sidebar">Controls</button>
+        <button class="btn" id="btn-implements" title="Place Market Bells, Charter Lighthouses or Abbeys, Seed Groves & Raise Causeways">Implements</button>
+        <button class="btn" id="btn-section-zoom" title="Drag a box on the map to zoom into any neighborhood or district">Zoom Section</button>
+        <button class="btn btn-fork" id="btn-fork">Parallel Fork</button>
+        <button class="btn" id="btn-cam-lock" style="display:none;" title="Sync camera between Universe A and Universe B">Cam Lock: ON</button>
+        <button class="btn" id="btn-toggle-sidebar" title="Open Decrees, Climate Sliders, Dynasties & Chronicle">Decrees</button>
+        <button class="btn" id="btn-sound" title="Toggle Zoom-Reactive Coastal & Hearth Soundscape">Sound: OFF</button>
+        <button class="btn" id="btn-new-seed" title="Generate a fresh procedural watershed valley">New</button>
       </div>
     </header>
 
     <div class="workspace">
-      <aside class="side-panel" id="side-panel">
+      <aside class="side-panel collapsed" id="side-panel">
         <div class="panel-tabs" role="tablist">
-          <button class="panel-tab active" data-tab="controls" role="tab" aria-selected="true">Variables</button>
+          <button class="panel-tab active" data-tab="controls" role="tab" aria-selected="true">Decrees</button>
           <button class="panel-tab" data-tab="dynasties" role="tab" aria-selected="false">Dynasties</button>
           <button class="panel-tab" data-tab="chronicle" role="tab" aria-selected="false">Chronicle</button>
         </div>
@@ -6086,15 +6957,42 @@ function buildAppShell(rootEl) {
           </div>
         </section>
 
+        <div class="curtain-divider" id="curtain-divider" title="Drag left or right to wipe between Universe A and Universe B">
+          <div class="curtain-handle">⇄</div>
+        </div>
+        <div class="curtain-labels" id="curtain-labels">
+          <div class="universe-badge" style="position:static;"><span class="universe-dot a"></span><span class="universe-title" id="curtain-lbl-a">Universe A (Baseline)</span></div>
+          <div class="universe-badge" style="position:static;"><span class="universe-dot b"></span><span class="universe-title" id="curtain-lbl-b">Universe B (Counterfactual)</span></div>
+        </div>
+
+        <div class="implements-tray" id="implements-tray" role="toolbar" aria-label="World-Touch Implements">
+          <button class="implement-chip" data-tool="marketbell" title="Hang a crossroads bell — desire paths & market stalls organically converge here">Market Bell</button>
+          <button class="implement-chip" data-tool="lighthouse" title="Charter a Coastal Lighthouse — ox-carts haul stone over years until its beam lights the bay">Lighthouse</button>
+          <button class="implement-chip" data-tool="abbey" title="Charter a Hilltop Stone Abbey built stage-by-stage by masons">Stone Abbey</button>
+          <button class="implement-chip" data-tool="grove" title="Seed a lush Ancient Grove & restore valley soil fertility">Seed Grove</button>
+          <button class="implement-chip" data-tool="causeway" title="Raise a dry stone causeway across shallow water so footpaths can cross">Causeway</button>
+          <button class="btn btn-sm" id="btn-close-implements">Done</button>
+        </div>
+
         <div class="camera-mode-banner" id="camera-mode-banner">
           <span id="camera-mode-text">Drag a box over any neighborhood to zoom in</span>
           <button class="btn btn-sm" id="btn-exit-cam-mode">Done</button>
         </div>
 
+        <div class="vignette-toast" id="vignette-toast" role="status" aria-live="polite">
+          <div class="vignette-head">
+            <span class="vignette-kicker" id="vig-kicker">Year 42 · Living Chronicle</span>
+            <button class="btn btn-sm" id="btn-dismiss-vig" style="padding:1px 6px;" aria-label="Dismiss story">✕</button>
+          </div>
+          <div class="vignette-title" id="vig-title">The Market Bell Rings</div>
+          <div class="vignette-text" id="vig-text">Click to swoop camera to this moment.</div>
+        </div>
+
         <div class="divergence-hud" id="divergence-hud" aria-live="polite">
           <div class="divergence-header">
             <span class="divergence-title" id="divergence-title">Parallel Divergence (Forked Yr 0)</span>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btn-wipe-mode" title="Toggle between Side-by-Side Split and Single-Canvas Draggable Curtain Wipe">Curtain Wipe</button>
               <button class="btn btn-sm" id="btn-promote-a" title="Promote Universe A back to full-screen">Promote A</button>
               <button class="btn btn-sm" id="btn-promote-b" title="Promote Universe B back to full-screen">Promote B</button>
             </div>
@@ -6103,14 +7001,14 @@ function buildAppShell(rootEl) {
         </div>
 
         <div class="lens-bar" id="lens-bar">
-          <span class="lens-label">X-Ray</span>
+          <span class="lens-label">Lens</span>
           ${LENS_OPTIONS.map((l, i) => `<button class="btn btn-sm${i === 0 ? ' active' : ''}" data-lens="${l.id}">${l.label}</button>`).join('')}
-          <span class="lens-label" style="margin-left:5px;">Cam</span>
-          <button class="btn btn-sm" id="btn-zoom-in" title="Zoom in closely (+)">+</button>
-          <button class="btn btn-sm" id="btn-zoom-out" title="Zoom out (-)">−</button>
+          <span class="lens-label" style="margin-left:4px;">Cam</span>
+          <button class="btn btn-sm" id="btn-zoom-in" title="Zoom in (+)">+</button>
+          <button class="btn btn-sm" id="btn-zoom-out" title="Zoom out (−)">−</button>
           <button class="btn btn-sm" id="btn-orbit-left" title="Orbit left (Q)">↺</button>
           <button class="btn btn-sm" id="btn-orbit-right" title="Orbit right (E)">↻</button>
-          <button class="btn btn-sm" id="btn-tilt" title="Toggle 2.5D Diorama vs Top-Down Atlas">2.5D</button>
+          <button class="btn btn-sm" id="btn-tilt" title="Toggle 2.5D vs Top-Down">2.5D</button>
           <button class="btn btn-sm" id="btn-daynight" title="Toggle Daylight vs Day-Night Cycle">Day</button>
         </div>
 
@@ -6424,7 +7322,16 @@ function _renderHouseholdDossier(app, panel, header, body) {
   const elev = w.terrain.elevation[idx].toFixed(1);
   const lv = Math.round(w.landValue[idx] * 100);
   const risk = Math.round(w.terrain.floodRisk[idx] * 100);
-  const spriteUri = b.state !== 'active' ? SPRITE_URIS.ruin : (SPRITE_URIS[b.type] || SPRITE_URIS.hut);
+  const wonderFallback = {
+    lighthouse: SPRITE_URIS.citadel,
+    abbey: SPRITE_URIS.manor,
+    marketbell: SPRITE_URIS.aqueduct,
+  };
+  const spriteUri = b.state !== 'active'
+    ? SPRITE_URIS.ruin
+    : (SPRITE_URIS[b.type] || wonderFallback[b.type] || SPRITE_URIS.hut);
+  const isBuildingWonder = typeof b.buildProgress === 'number' && b.buildProgress < 1;
+  const buildPct = typeof b.buildProgress === 'number' ? Math.round(b.buildProgress * 100) : 100;
 
   // Find living residents tied to this homestead (by homeId or living within 3.2 units)
   const residents = w.agents.filter(
@@ -6436,7 +7343,7 @@ function _renderHouseholdDossier(app, panel, header, body) {
       ${dyn ? `<span class="crest-shield" style="background:${dyn.crestColor}; width:20px; height:24px;"></span>` : ''}
       <div>
         <h2 class="dossier-name">${b.label}</h2>
-        <div class="dossier-motto">${spec.name} · ${b.state === 'active' ? `${b.stories} Story · Est. Yr ${Math.floor(b.builtYear)}` : b.state === 'sunken' ? `Sunken Ruin (Yr ${Math.floor(b.ruinedYear || 0)})` : `Overgrown Ruin (Yr ${Math.floor(b.ruinedYear || 0)})`}</div>
+        <div class="dossier-motto">${spec.name} · ${b.state === 'active' ? (isBuildingWonder ? `Under Construction (${buildPct}%) · Chartered Yr ${Math.floor(b.builtYear)}` : `${b.stories} Story · Est. Yr ${Math.floor(b.builtYear)}`) : b.state === 'sunken' ? `Sunken Ruin (Yr ${Math.floor(b.ruinedYear || 0)})` : `Overgrown Ruin (Yr ${Math.floor(b.ruinedYear || 0)})`}</div>
       </div>
     </div>
     <button class="btn btn-sm" id="btn-close-dossier" aria-label="Close">✕</button>
@@ -6446,8 +7353,16 @@ function _renderHouseholdDossier(app, panel, header, body) {
   body.innerHTML = `
     <div class="hero-scene-card ${b.state === 'sunken' ? 'sunken' : ''}">
       <img class="hero-scene-img" src="${spriteUri}" alt="${b.label}"/>
+      ${isBuildingWonder ? `
+        <div style="width:100%; margin-top:4px;">
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--brass-bright); margin-bottom:3px;">
+            <span>Stone &amp; Timber Deliveries</span>
+            <span style="font-family:var(--font-mono);">${buildPct}%</span>
+          </div>
+          <div class="stat-bar-track" style="height:6px;"><div class="stat-bar-fill" style="width:${buildPct}%; background:linear-gradient(90deg, #b88b3a, #f3d284);"></div></div>
+        </div>` : ''}
       <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
-        <button class="btn btn-sm active" id="btn-zoom-house">Zoom Into Household (6.5x)</button>
+        <button class="btn btn-sm active" id="btn-zoom-house">Zoom Into Landmark (6.5x)</button>
         <button class="btn btn-sm" id="btn-zoom-valley">Valley Overview</button>
         ${dyn ? `<button class="btn btn-sm" id="btn-open-dyn">House ${dyn.surname} Tree →</button>` : ''}
       </div>
@@ -6466,7 +7381,7 @@ function _renderHouseholdDossier(app, panel, header, body) {
         <span style="font-family:var(--font-mono); font-size:10px;">${residents.length} living</span>
       </div>
       ${residents.length === 0
-        ? `<div style="font-size:12px; color:var(--text-muted);">${b.state === 'active' ? 'No residents currently registered at this parcel.' : `Abandoned structure (${Math.round(b.ruinIntegrity * 100)}% quarriable stone remaining).`}</div>`
+        ? `<div style="font-size:12px; color:var(--text-muted);">${b.state === 'active' ? (isBuildingWonder ? 'Citizen ox-carts are actively hauling cut stone and timber up to raise this monument.' : spec.isWonder ? 'Civic landmark open to every citizen and guild caravan in the valley.' : 'No residents currently registered at this parcel.') : `Abandoned structure (${Math.round(b.ruinIntegrity * 100)}% quarriable stone remaining).`}</div>`
         : `<div style="display:flex; flex-direction:column; gap:7px;">
             ${residents.slice(0, 8).map((a) => `
               <div class="resident-row">
@@ -6995,27 +7910,47 @@ function _buildMiniSparkline(arrA, arrB) {
 
 // === src/app.js ===
 /**
- * Organic Polis — Application Bootstrap, Smooth Camera Flight, Citizen Follow-Cam,
- * District Section Box-Zoom, and 60fps Single / Split-Screen Loop
+ * Organic Polis — Cinema-First Application Controller
+ * Integrates:
+ * - Unobstructed 90% sunlit living world with Semantic Zoom LOD
+ * - Tactile World-Touch Implements (Market Bell, Coastal Lighthouse, Hilltop Abbey, Ancient Grove, Stone Causeway)
+ * - Zoom-Reactive Procedural Web Audio Soundscape
+ * - Clickable Human-Scale Story Vignettes
+ * - Parallel Universe Side-by-Side Split AND Single-Canvas Draggable Curtain Wipe
+ * - Household Close-Up Zoom, Citizen Follow-Cam & District Section Box-Zoom
  */
 class OrganicPolisApp {
   constructor(rootEl) {
     this.rootEl = rootEl;
     this.seed = 1337;
     this.worldA = new World(this.seed).init();
-    // Pre-warm 22 years so the village opens lush, lively, with cottages, townhouses, bridges & desire paths!
-    this.worldA.step(TICKS_PER_YEAR * 22);
+    // Pre-warm 24 years so the valley opens alive with coastal cottages, bridges, & desire paths
+    this.worldA.step(TICKS_PER_YEAR * 24);
     this.worldB = null;
 
     this.splitMode = false;
+    this.curtainMode = false;
+    this.curtainRatio = 0.5;
     this.cameraLock = true;
     this.activeDeckTarget = 'B';
     this.activeTab = 'controls';
     this.lens = 'normal';
-    this.dayNight = false; // Bright sunlit coastal daylight by default (toggleable!)
+    this.dayNight = false;
+
+    // Tactile World-Touch Implements & Soundscape
+    this.activeImplement = null; // null | 'marketbell' | 'lighthouse' | 'abbey' | 'grove' | 'causeway'
+    this.sound = new SoundscapeEngine();
+
+    // Story Vignette Toast state
+    this.lastSeenVignetteIdA = this.worldA.vignettes.length
+      ? this.worldA.vignettes[this.worldA.vignettes.length - 1].id
+      : 0;
+    this.lastSeenVignetteIdB = 0;
+    this.activeVignette = null;
+    this._vignetteHideAt = 0;
 
     // Selection & Inspector states
-    this.dossierMode = null; // null | 'household' | 'citizen' | 'dynasty' | 'district'
+    this.dossierMode = null;
     this.inspectPane = 'A';
     this.selectedDynastyId = null;
     this.selectedBuildingId = null;
@@ -7032,7 +7967,7 @@ class OrganicPolisApp {
 
     this.camA = createCamera();
     this.camB = createCamera();
-    this.camTarget = null; // Smooth camera fly-to target { cx, cy, zoom }
+    this.camTarget = null;
 
     buildAppShell(rootEl);
 
@@ -7042,11 +7977,10 @@ class OrganicPolisApp {
     this.rendererB = new TerrariumRenderer(this.canvasB);
 
     this.resetValleyCamera(true);
-
-    // Load illustrated Nano Banana WebP sprites asynchronously (instant from inline data URIs)
     loadGameAssets(() => {});
 
     this._bindGlobalControls();
+    this._bindCurtainDrag();
     this._bindCanvasInteraction(this.canvasA, 'A');
     this._bindCanvasInteraction(this.canvasB, 'B');
 
@@ -7063,7 +7997,7 @@ class OrganicPolisApp {
   resetValleyCamera(instant = false) {
     this.followAgentId = null;
     const mc = this.worldA.buildings.getMarketCenter();
-    const target = { cx: mc.x, cy: mc.y + 2, zoom: 1.85 };
+    const target = { cx: mc.x, cy: mc.y + 3, zoom: 1.65 };
     if (instant) {
       this.camA.cx = target.cx;
       this.camA.cy = target.cy;
@@ -7084,7 +8018,7 @@ class OrganicPolisApp {
     dst.pitch = src.pitch;
   }
 
-  focusCameraOn(wx, wy, targetZoom = 4.2) {
+  focusCameraOn(wx, wy, targetZoom = 4.5) {
     this.followAgentId = null;
     this.camTarget = {
       cx: Math.max(6, Math.min(122, wx)),
@@ -7100,11 +8034,9 @@ class OrganicPolisApp {
     if (!b) return;
     this.inspectPane = paneKey;
     this.selectedBuildingId = b.id;
-    this.selectedDynastyId = b.dynastyId || this.selectedDynastyId;
+    this.selectedDynastyId = b.dynastyId || null;
     this.dossierMode = 'household';
-    if (zoomIn) {
-      this.focusCameraOn(b.x, b.y, 6.2);
-    }
+    if (zoomIn) this.focusCameraOn(b.x, b.y, 6.2);
     renderDossier(this);
   }
 
@@ -7162,11 +8094,53 @@ class OrganicPolisApp {
     if (this.activeTab === 'dynasties') renderSidePanel(this);
   }
 
+  setImplement(toolId) {
+    this.activeImplement = this.activeImplement === toolId ? null : toolId;
+    if (this.activeImplement) this.toggleSectionZoomMode(false);
+    document.querySelectorAll('.implement-chip').forEach((el) => {
+      el.classList.toggle('active', el.dataset.tool === this.activeImplement);
+    });
+    document.getElementById('pane-a')?.classList.toggle('section-mode', !!this.activeImplement || this.sectionZoomMode);
+    document.getElementById('pane-b')?.classList.toggle('section-mode', !!this.activeImplement || this.sectionZoomMode);
+    this._updateCameraModeBanner();
+  }
+
+  applyImplementAt(world, wx, wy) {
+    const tool = this.activeImplement;
+    if (!tool || !world) return false;
+    let ok = false;
+    if (tool === 'marketbell') {
+      ok = !!world.placeMarketBell(wx, wy);
+      if (ok) this.sound.playBell(523.25);
+    } else if (tool === 'lighthouse') {
+      ok = !!world.charterMonument('lighthouse', wx, wy);
+      if (ok) this.sound.playStonePlace();
+    } else if (tool === 'abbey') {
+      ok = !!world.charterMonument('abbey', wx, wy);
+      if (ok) this.sound.playStonePlace();
+    } else if (tool === 'grove') {
+      ok = world.seedAncientGrove(wx, wy);
+      if (ok) this.sound.playGroveRustle();
+    } else if (tool === 'causeway') {
+      ok = world.raiseStoneCauseway(wx, wy);
+      if (ok) this.sound.playStonePlace();
+    }
+    if (ok) {
+      this._pollVignettes();
+      if (this.activeTab === 'chronicle') renderSidePanel(this);
+    }
+    return ok;
+  }
+
   toggleSectionZoomMode(forceState = null) {
     this.sectionZoomMode = forceState !== null ? forceState : !this.sectionZoomMode;
+    if (this.sectionZoomMode) {
+      this.activeImplement = null;
+      document.querySelectorAll('.implement-chip').forEach((el) => el.classList.remove('active'));
+    }
     document.getElementById('btn-section-zoom')?.classList.toggle('active', this.sectionZoomMode);
-    document.getElementById('pane-a')?.classList.toggle('section-mode', this.sectionZoomMode);
-    document.getElementById('pane-b')?.classList.toggle('section-mode', this.sectionZoomMode);
+    document.getElementById('pane-a')?.classList.toggle('section-mode', this.sectionZoomMode || !!this.activeImplement);
+    document.getElementById('pane-b')?.classList.toggle('section-mode', this.sectionZoomMode || !!this.activeImplement);
     this._updateCameraModeBanner();
   }
 
@@ -7191,8 +8165,18 @@ class OrganicPolisApp {
     const txt = document.getElementById('camera-mode-text');
     if (!banner || !txt) return;
 
-    if (this.sectionZoomMode) {
-      txt.textContent = 'Section Zoom: Drag a box over any neighborhood or district to zoom in';
+    if (this.activeImplement) {
+      const names = {
+        marketbell: 'Click dry ground to hang a Crossroads Market Bell',
+        lighthouse: 'Click coastal headland to charter a Great Lighthouse',
+        abbey: 'Click hillside to charter a Stone Abbey',
+        grove: 'Click terrain to seed a lush Ancient Grove',
+        causeway: 'Click shallow water to raise a Stone Causeway',
+      };
+      txt.textContent = names[this.activeImplement] || 'Click map to apply implement';
+      banner.classList.add('visible');
+    } else if (this.sectionZoomMode) {
+      txt.textContent = 'Section Zoom: Drag a box over any neighborhood to zoom in';
       banner.classList.add('visible');
     } else if (this.followAgentId) {
       const w = this.inspectPane === 'B' && this.worldB ? this.worldB : this.worldA;
@@ -7204,10 +8188,49 @@ class OrganicPolisApp {
     }
   }
 
+  _pollVignettes() {
+    const check = (w, lastId, univTag) => {
+      if (!w || !w.vignettes.length) return lastId;
+      const latest = w.vignettes[w.vignettes.length - 1];
+      if (latest.id > lastId) {
+        this._showVignette(latest, univTag);
+        return latest.id;
+      }
+      return lastId;
+    };
+    this.lastSeenVignetteIdA = check(this.worldA, this.lastSeenVignetteIdA, this.splitMode ? 'Universe A' : '');
+    if (this.splitMode && this.worldB) {
+      this.lastSeenVignetteIdB = check(this.worldB, this.lastSeenVignetteIdB, 'Universe B');
+    }
+  }
+
+  _showVignette(v, univTag = '') {
+    this.activeVignette = v;
+    this._vignetteHideAt = performance.now() + 14000;
+    const toast = document.getElementById('vignette-toast');
+    if (!toast) return;
+    document.getElementById('vig-kicker').textContent = `Year ${Math.floor(v.year)}${univTag ? ` · ${univTag}` : ''} · Living Chronicle`;
+    document.getElementById('vig-title').textContent = v.title;
+    document.getElementById('vig-text').textContent = v.text;
+    toast.classList.add('visible');
+    if (v.kind === 'wonder' || v.kind === 'bell' || v.kind === 'bridge') {
+      this.sound.playBell(440);
+    }
+  }
+
+  dismissVignette() {
+    this.activeVignette = null;
+    document.getElementById('vignette-toast')?.classList.remove('visible');
+  }
+
   forkParallelTimeline(customLabelB = 'Universe B (Counterfactual)') {
     if (!this.splitMode) {
       this.worldB = this.worldA.clone(customLabelB);
+      this.lastSeenVignetteIdB = this.worldB.vignettes.length
+        ? this.worldB.vignettes[this.worldB.vignettes.length - 1].id
+        : 0;
       this.splitMode = true;
+      this.curtainMode = false;
       this.activeDeckTarget = 'B';
       this._syncCam(this.camA, this.camB);
       this._updateSplitLayoutUI();
@@ -7219,6 +8242,13 @@ class OrganicPolisApp {
     }
   }
 
+  toggleCurtainMode() {
+    if (!this.splitMode) return;
+    this.curtainMode = !this.curtainMode;
+    this._syncCam(this.camA, this.camB);
+    this._updateSplitLayoutUI();
+  }
+
   promoteUniverse(which) {
     if (which === 'B' && this.worldB) {
       this.worldA = this.worldB;
@@ -7227,6 +8257,7 @@ class OrganicPolisApp {
     }
     this.worldB = null;
     this.splitMode = false;
+    this.curtainMode = false;
     this.activeDeckTarget = 'A';
     this.inspectPane = 'A';
     this._updateSplitLayoutUI();
@@ -7240,6 +8271,9 @@ class OrganicPolisApp {
     if (!exp) return;
 
     this.worldB = this.worldA.clone(`Universe B · ${exp.shortName}`);
+    this.lastSeenVignetteIdB = this.worldB.vignettes.length
+      ? this.worldB.vignettes[this.worldB.vignettes.length - 1].id
+      : 0;
     Object.assign(this.worldA.params, exp.paramsA);
     Object.assign(this.worldB.params, exp.paramsB);
     this.worldA.terrain.updateWaterAndClimate(this.worldA.params, this.worldA.tick);
@@ -7250,10 +8284,11 @@ class OrganicPolisApp {
     this._syncCam(this.camA, this.camB);
     this._updateSplitLayoutUI();
 
-    const titleA = document.getElementById('title-a');
-    const titleB = document.getElementById('title-b');
-    if (titleA) titleA.textContent = 'Universe A (Baseline)';
-    if (titleB) titleB.textContent = `Universe B (${exp.shortName})`;
+    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    setTxt('title-a', 'Universe A (Baseline)');
+    setTxt('title-b', `Universe B (${exp.shortName})`);
+    setTxt('curtain-lbl-a', 'Universe A (Baseline)');
+    setTxt('curtain-lbl-b', `Universe B (${exp.shortName})`);
 
     renderSidePanel(this);
     renderDossier(this);
@@ -7263,25 +8298,68 @@ class OrganicPolisApp {
   _updateSplitLayoutUI() {
     const viewports = document.getElementById('viewports');
     const paneB = document.getElementById('pane-b');
+    const badgeA = document.getElementById('badge-a');
     const divHud = document.getElementById('divergence-hud');
     const btnFork = document.getElementById('btn-fork');
     const btnLock = document.getElementById('btn-cam-lock');
+    const btnWipe = document.getElementById('btn-wipe-mode');
+    const curtainDiv = document.getElementById('curtain-divider');
+    const curtainLbl = document.getElementById('curtain-labels');
 
     if (this.splitMode) {
-      viewports.classList.add('split-mode');
-      paneB.style.display = 'block';
       divHud.classList.add('visible');
       btnFork.classList.add('is-split');
-      btnFork.textContent = 'Exit Split-Screen';
-      btnLock.style.display = 'inline-flex';
+      btnFork.textContent = 'Exit Parallel';
+      btnLock.style.display = this.curtainMode ? 'none' : 'inline-flex';
+      if (btnWipe) {
+        btnWipe.textContent = this.curtainMode ? 'Side-by-Side' : 'Curtain Wipe';
+        btnWipe.classList.toggle('active', this.curtainMode);
+      }
+      if (this.curtainMode) {
+        viewports.classList.remove('split-mode');
+        paneB.style.display = 'none';
+        badgeA.style.display = 'none';
+        curtainDiv.classList.add('visible');
+        curtainDiv.style.left = `${(this.curtainRatio * 100).toFixed(2)}%`;
+        curtainLbl.classList.add('visible');
+      } else {
+        viewports.classList.add('split-mode');
+        paneB.style.display = 'block';
+        badgeA.style.display = 'flex';
+        curtainDiv.classList.remove('visible');
+        curtainLbl.classList.remove('visible');
+      }
     } else {
       viewports.classList.remove('split-mode');
       paneB.style.display = 'none';
+      badgeA.style.display = 'flex';
       divHud.classList.remove('visible');
       btnFork.classList.remove('is-split');
-      btnFork.textContent = 'Fork Parallel Timeline';
+      btnFork.textContent = 'Parallel Fork';
       btnLock.style.display = 'none';
+      curtainDiv.classList.remove('visible');
+      curtainLbl.classList.remove('visible');
     }
+  }
+
+  _bindCurtainDrag() {
+    const divider = document.getElementById('curtain-divider');
+    const viewports = document.getElementById('viewports');
+    if (!divider || !viewports) return;
+    let dragging = false;
+
+    divider.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      divider.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+    divider.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = viewports.getBoundingClientRect();
+      this.curtainRatio = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
+      divider.style.left = `${(this.curtainRatio * 100).toFixed(2)}%`;
+    });
+    divider.addEventListener('pointerup', () => { dragging = false; });
   }
 
   _bindGlobalControls() {
@@ -7300,13 +8378,56 @@ class OrganicPolisApp {
       });
     });
 
+    // Tactile Implements Tray
+    const tray = document.getElementById('implements-tray');
+    const btnImp = document.getElementById('btn-implements');
+    btnImp.addEventListener('click', () => {
+      const open = tray.classList.toggle('visible');
+      btnImp.classList.toggle('active', open);
+      if (!open) this.setImplement(null);
+    });
+    document.getElementById('btn-close-implements').addEventListener('click', () => {
+      tray.classList.remove('visible');
+      btnImp.classList.remove('active');
+      this.setImplement(null);
+    });
+    document.querySelectorAll('.implement-chip').forEach((chip) => {
+      chip.addEventListener('click', () => this.setImplement(chip.dataset.tool));
+    });
+
+    // Soundscape Toggle
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      const on = this.sound.toggle();
+      btnSound.textContent = on ? 'Sound: ON' : 'Sound: OFF';
+      btnSound.classList.toggle('active', on);
+      if (on) this.sound.playBell(523.25);
+    });
+
+    // Story Vignette click-to-swoop & dismiss
+    const vigToast = document.getElementById('vignette-toast');
+    vigToast.addEventListener('click', (e) => {
+      if (e.target.id === 'btn-dismiss-vig') return;
+      if (this.activeVignette) {
+        this.focusCameraOn(this.activeVignette.x, this.activeVignette.y, 5.2);
+        if (this.activeVignette.dynastyId) this.selectDynasty(this.activeVignette.dynastyId);
+        this.dismissVignette();
+      }
+    });
+    document.getElementById('btn-dismiss-vig').addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.dismissVignette();
+    });
+
     document.getElementById('btn-section-zoom').addEventListener('click', () => this.toggleSectionZoomMode());
     document.getElementById('btn-exit-cam-mode').addEventListener('click', () => {
       this.toggleSectionZoomMode(false);
+      this.setImplement(null);
       this.stopFollowing();
     });
 
     document.getElementById('btn-fork').addEventListener('click', () => this.forkParallelTimeline());
+    document.getElementById('btn-wipe-mode').addEventListener('click', () => this.toggleCurtainMode());
 
     const btnLock = document.getElementById('btn-cam-lock');
     btnLock.addEventListener('click', () => {
@@ -7323,10 +8444,14 @@ class OrganicPolisApp {
     document.getElementById('btn-new-seed').addEventListener('click', () => {
       this.seed = (this.seed * 1664525 + 1013904223) >>> 0;
       this.worldA = new World(this.seed).init();
-      this.worldA.step(TICKS_PER_YEAR * 22);
+      this.worldA.step(TICKS_PER_YEAR * 24);
+      this.lastSeenVignetteIdA = this.worldA.vignettes.length
+        ? this.worldA.vignettes[this.worldA.vignettes.length - 1].id
+        : 0;
       if (this.splitMode) {
         this.worldB = null;
         this.splitMode = false;
+        this.curtainMode = false;
         this._updateSplitLayoutUI();
       }
       this.closeDossier();
@@ -7335,8 +8460,10 @@ class OrganicPolisApp {
       updateLiveHUD(this);
     });
 
-    document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
-      document.getElementById('side-panel').classList.toggle('collapsed');
+    const btnSide = document.getElementById('btn-toggle-sidebar');
+    btnSide.addEventListener('click', () => {
+      const collapsed = document.getElementById('side-panel').classList.toggle('collapsed');
+      btnSide.classList.toggle('active', !collapsed);
     });
 
     document.querySelectorAll('.panel-tab').forEach((tab) => {
@@ -7402,6 +8529,7 @@ class OrganicPolisApp {
         if (this.cameraLock) this._syncCam(this.camA, this.camB);
       } else if (e.key === 'Escape') {
         this.toggleSectionZoomMode(false);
+        this.setImplement(null);
         this.stopFollowing();
       }
     });
@@ -7409,7 +8537,7 @@ class OrganicPolisApp {
 
   _bindCanvasInteraction(canvas, paneKey) {
     let dragging = false;
-    let dragMode = 'pan'; // 'pan' | 'orbit' | 'marquee'
+    let dragMode = 'pan';
     let lastX = 0;
     let lastY = 0;
     let startMx = 0;
@@ -7419,7 +8547,13 @@ class OrganicPolisApp {
     const getCam = () => (paneKey === 'B' ? this.camB : this.camA);
     const getOtherCam = () => (paneKey === 'B' ? this.camA : this.camB);
     const getRenderer = () => (paneKey === 'B' ? this.rendererB : this.rendererA);
-    const getWorld = () => (paneKey === 'B' ? this.worldB : this.worldA);
+    const getWorld = (mx) => {
+      if (paneKey === 'B') return this.worldB;
+      if (this.splitMode && this.curtainMode && this.worldB && mx > this.rendererA.width * this.curtainRatio) {
+        return this.worldB;
+      }
+      return this.worldA;
+    };
     const setMarquee = (r) => { if (paneKey === 'B') this.marqueeB = r; else this.marqueeA = r; };
 
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -7476,7 +8610,7 @@ class OrganicPolisApp {
           this._syncCam(cam, getOtherCam());
         }
       } else {
-        this._updateHoverTooltip(getRenderer(), getWorld(), mx, my, e.clientX, e.clientY);
+        this._updateHoverTooltip(getRenderer(), getWorld(mx), mx, my, e.clientX, e.clientY);
       }
     });
 
@@ -7513,14 +8647,23 @@ class OrganicPolisApp {
       }
 
       if (dragging && movedDist < 6) {
+        // If a World-Touch Implement is armed, apply it directly on the clicked terrain coordinate!
+        if (this.activeImplement) {
+          const pt = getRenderer().screenToWorld(mx, my, getCam());
+          this.applyImplementAt(getWorld(mx), pt.wx, pt.wy);
+          dragging = false;
+          return;
+        }
+
         const hit = getRenderer().hitTest(mx, my);
+        const effPane = this.splitMode && this.curtainMode && mx > this.rendererA.width * this.curtainRatio ? 'B' : paneKey;
         if (hit && hit.entity) {
           if (hit.kind === 'building') {
-            this.selectBuilding(hit.entity.id, paneKey, false);
+            this.selectBuilding(hit.entity.id, effPane, false);
           } else if (hit.kind === 'agent') {
-            this.selectCitizen(hit.entity.id, paneKey);
+            this.selectCitizen(hit.entity.id, effPane);
           } else if (hit.kind === 'grave' && hit.entity.dynastyId) {
-            this.inspectPane = paneKey;
+            this.inspectPane = effPane;
             this.selectDynasty(hit.entity.dynastyId);
           }
         }
@@ -7529,12 +8672,14 @@ class OrganicPolisApp {
     });
 
     canvas.addEventListener('dblclick', (e) => {
+      if (this.activeImplement) return;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       const hit = getRenderer().hitTest(mx, my);
+      const effPane = this.splitMode && this.curtainMode && mx > this.rendererA.width * this.curtainRatio ? 'B' : paneKey;
       if (hit && hit.kind === 'building') {
-        this.selectBuilding(hit.entity.id, paneKey, true);
+        this.selectBuilding(hit.entity.id, effPane, true);
       } else if (hit && hit.kind === 'agent') {
         this.followCitizen(hit.entity.id);
       } else {
@@ -7566,7 +8711,10 @@ class OrganicPolisApp {
 
   _updateHoverTooltip(renderer, world, mx, my, clientX, clientY) {
     const tt = document.getElementById('hover-tooltip');
-    if (!tt || !world) return;
+    if (!tt || !world || this.activeImplement) {
+      if (tt) tt.style.display = 'none';
+      return;
+    }
     const hit = renderer.hitTest(mx, my);
     if (!hit) {
       tt.style.display = 'none';
@@ -7588,8 +8736,10 @@ class OrganicPolisApp {
         </div>`;
     } else if (hit.kind === 'building') {
       const b = hit.entity;
-      const sUri = b.state !== 'active' ? SPRITE_URIS.ruin : (SPRITE_URIS[b.type] || SPRITE_URIS.hut);
-      const st = b.state === 'active' ? `${b.stories} story` : b.state === 'sunken' ? 'Sunken Flood Ruin' : 'Overgrown Ruin';
+      const sKey = b.state !== 'active' ? 'ruin' : b.type === 'lighthouse' ? 'citadel' : b.type === 'abbey' ? 'manor' : b.type === 'marketbell' ? 'aqueduct' : b.type;
+      const sUri = SPRITE_URIS[sKey] || SPRITE_URIS.hut;
+      const progNote = typeof b.buildProgress === 'number' && b.buildProgress < 1 ? ` · ${Math.round(b.buildProgress * 100)}% built` : '';
+      const st = b.state === 'active' ? `${b.stories} story${progNote}` : b.state === 'sunken' ? 'Sunken Flood Ruin' : 'Overgrown Ruin';
       html = `
         <div class="tooltip-flex">
           <img class="tooltip-thumb" src="${sUri}" alt="${b.type}"/>
@@ -7630,7 +8780,6 @@ class OrganicPolisApp {
 
     const interp = Math.min(1, this.tickAccum);
 
-    // Citizen Follow-Cam smooth tracking
     if (this.followAgentId) {
       const fw = this.inspectPane === 'B' && this.worldB ? this.worldB : this.worldA;
       const fa = fw.agents.find((x) => x.id === this.followAgentId && x.alive);
@@ -7648,7 +8797,6 @@ class OrganicPolisApp {
         this.stopFollowing();
       }
     } else if (this.camTarget) {
-      // Smooth fly-to interpolation for Household Zoom & Section Zoom!
       const ease = Math.min(1, dtSec * 8.5);
       this.camA.cx += (this.camTarget.cx - this.camA.cx) * ease;
       this.camA.cy += (this.camTarget.cy - this.camA.cy) * ease;
@@ -7669,35 +8817,75 @@ class OrganicPolisApp {
 
     const timeSec = nowMs * 0.001;
 
-    this.rendererA.render(this.worldA, this.camA, {
-      lens: this.lens,
-      selectedDynastyId: this.selectedDynastyId,
-      selectedBuildingId: this.inspectPane === 'A' ? this.selectedBuildingId : null,
-      followAgentId: this.inspectPane === 'A' ? this.followAgentId : null,
-      districtBox: this.inspectPane === 'A' ? this.districtBox : null,
-      marqueeRect: this.marqueeA,
-      interp,
-      timeSec,
-      dayNight: this.dayNight,
-    });
+    // Update zoom-reactive procedural Web Audio soundscape
+    const camWater = this.worldA.terrain.waterDepth[this.worldA.terrain.idx(this.camA.cx, this.camA.cy)] > 0.05;
+    this.sound.update(this.camA.zoom, timeSec, camWater);
 
-    if (this.splitMode && this.worldB) {
-      this.rendererB.render(this.worldB, this.camB, {
+    // Render Single, Side-by-Side Split, or Single-Canvas Draggable Curtain Wipe!
+    if (this.splitMode && this.worldB && this.curtainMode) {
+      this.rendererA.resize();
+      const wipeX = Math.round(this.rendererA.width * this.curtainRatio);
+      this.rendererA.render(this.worldA, this.camA, {
         lens: this.lens,
         selectedDynastyId: this.selectedDynastyId,
-        selectedBuildingId: this.inspectPane === 'B' ? this.selectedBuildingId : null,
-        followAgentId: this.inspectPane === 'B' ? this.followAgentId : null,
-        districtBox: this.inspectPane === 'B' ? this.districtBox : null,
-        marqueeRect: this.marqueeB,
+        selectedBuildingId: this.inspectPane === 'A' ? this.selectedBuildingId : null,
+        followAgentId: this.inspectPane === 'A' ? this.followAgentId : null,
+        districtBox: this.districtBox,
+        marqueeRect: this.marqueeA,
+        clipRect: { x: 0, w: wipeX },
+        preserveHits: false,
         interp,
         timeSec,
         dayNight: this.dayNight,
       });
+      this.rendererA.render(this.worldB, this.camA, {
+        lens: this.lens,
+        selectedDynastyId: this.selectedDynastyId,
+        selectedBuildingId: this.inspectPane === 'B' ? this.selectedBuildingId : null,
+        followAgentId: this.inspectPane === 'B' ? this.followAgentId : null,
+        districtBox: this.districtBox,
+        marqueeRect: this.marqueeA,
+        clipRect: { x: wipeX, w: this.rendererA.width - wipeX },
+        preserveHits: true,
+        interp,
+        timeSec,
+        dayNight: this.dayNight,
+      });
+    } else {
+      this.rendererA.render(this.worldA, this.camA, {
+        lens: this.lens,
+        selectedDynastyId: this.selectedDynastyId,
+        selectedBuildingId: this.inspectPane === 'A' ? this.selectedBuildingId : null,
+        followAgentId: this.inspectPane === 'A' ? this.followAgentId : null,
+        districtBox: this.inspectPane === 'A' ? this.districtBox : null,
+        marqueeRect: this.marqueeA,
+        interp,
+        timeSec,
+        dayNight: this.dayNight,
+      });
+
+      if (this.splitMode && this.worldB) {
+        this.rendererB.render(this.worldB, this.camB, {
+          lens: this.lens,
+          selectedDynastyId: this.selectedDynastyId,
+          selectedBuildingId: this.inspectPane === 'B' ? this.selectedBuildingId : null,
+          followAgentId: this.inspectPane === 'B' ? this.followAgentId : null,
+          districtBox: this.inspectPane === 'B' ? this.districtBox : null,
+          marqueeRect: this.marqueeB,
+          interp,
+          timeSec,
+          dayNight: this.dayNight,
+        });
+      }
     }
 
     if (nowMs - this._uiRefreshMs > 380) {
       this._uiRefreshMs = nowMs;
       updateLiveHUD(this);
+      this._pollVignettes();
+      if (this.activeVignette && nowMs > this._vignetteHideAt) {
+        this.dismissVignette();
+      }
       if (this.dossierMode) renderDossier(this);
       if (this.activeTab === 'dynasties' || this.activeTab === 'chronicle') renderSidePanel(this);
     }

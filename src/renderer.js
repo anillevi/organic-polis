@@ -147,6 +147,8 @@ export class TerrariumRenderer {
       followAgentId = null,
       districtBox = null,
       marqueeRect = null,
+      clipRect = null,
+      preserveHits = false,
       interp = 0,
       timeSec = 0,
       dayNight = false,
@@ -155,7 +157,14 @@ export class TerrariumRenderer {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
 
-    // Seasonal & sunlit lighting (bright Mediterranean/European coastal daylight by default like photo-1!)
+    // Optional horizontal clip region for Parallel Universe Curtain Wipe mode!
+    if (clipRect) {
+      ctx.beginPath();
+      ctx.rect(clipRect.x, 0, clipRect.w, this.height);
+      ctx.clip();
+    }
+
+    // Seasonal & sunlit lighting (bright coastal daylight by default)
     const seasonPhase = (world.tick % TICKS_PER_YEAR) / TICKS_PER_YEAR;
     const winterAmt = Math.max(0, Math.sin((seasonPhase - 0.62) * Math.PI * 2)) * (0.22 + world.params.winterSeverity * 0.55);
     const autumnAmt = Math.max(0, Math.sin((seasonPhase - 0.38) * Math.PI * 2));
@@ -163,6 +172,7 @@ export class TerrariumRenderer {
     const sunElev = dayNight ? 0.55 + 0.45 * Math.sin(dayPhase * Math.PI * 2) : 0.96;
     const duskGlow = dayNight ? Math.max(0, 1 - Math.abs(sunElev - 0.38) * 3.5) : 0.08;
     const isNight = dayNight && sunElev < 0.34;
+    const focusActive = selectedDynastyId !== null || selectedBuildingId !== null;
 
     // 1. Atmospheric Sky & Distant Horizon Backdrop
     const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
@@ -203,8 +213,8 @@ export class TerrariumRenderer {
       this._renderDistrictBoxOnTerrain(ctx, world, cam, districtBox);
     }
 
-    // 6. Depth-Sorted 3D World Objects (Trees, Illustrated Buildings, Ruins, Gravestones, Villagers, Carts, Boats)
-    this.hitTargets = [];
+    // 6. Depth-Sorted 3D World Objects with Semantic Zoom LOD
+    if (!preserveHits) this.hitTargets = [];
     const drawables = [];
     const t = world.terrain;
 
@@ -231,7 +241,7 @@ export class TerrariumRenderer {
       });
     }
 
-    // 6b. Illustrated Buildings & Ruins
+    // 6b. Illustrated Buildings, Wonders & Ruins
     const bList = world.buildings.list;
     for (let i = 0; i < bList.length; i++) {
       const b = bList[i];
@@ -249,41 +259,47 @@ export class TerrariumRenderer {
       });
     }
 
-    // 6c. Memorial Gravestones
+    // 6c. Memorial Gravestones (Semantic LOD: hidden at macro overview unless belonging to selected dynasty!)
     const graves = world.dynasties.gravestones;
-    const showAllGraves = cam.zoom >= 1.35 || lens === 'dynasty';
-    for (let i = 0; i < graves.length; i++) {
-      const g = graves[i];
-      const isSelectedDyn = selectedDynastyId !== null && g.dynastyId === selectedDynastyId;
-      if (!showAllGraves && !isSelectedDyn && i % 4 !== 0) continue;
-      const elev = t.sample(t.elevation, g.x, g.y);
-      if (t.waterDepth[t.idx(g.x, g.y)] > 0.35 && !isSelectedDyn) continue;
-      const p = this.project(g.x, g.y, elev, cam);
-      if (p.sx < -25 || p.sx > this.width + 25 || p.sy < -25 || p.sy > this.height + 25) continue;
-      drawables.push({
-        kind: 'grave',
-        depth: p.depth + 0.08,
-        sx: p.sx,
-        sy: p.sy,
-        scale: p.scale,
-        g,
-        isSelectedDyn,
-      });
+    if (cam.zoom >= 2.6 || lens === 'dynasty' || selectedDynastyId !== null) {
+      for (let i = 0; i < graves.length; i++) {
+        const g = graves[i];
+        const isSelectedDyn = selectedDynastyId !== null && g.dynastyId === selectedDynastyId;
+        if (cam.zoom < 2.6 && !isSelectedDyn && lens !== 'dynasty') continue;
+        if (cam.zoom < 4.0 && !isSelectedDyn && i % 3 !== 0) continue;
+        const elev = t.sample(t.elevation, g.x, g.y);
+        if (t.waterDepth[t.idx(g.x, g.y)] > 0.35 && !isSelectedDyn) continue;
+        const p = this.project(g.x, g.y, elev, cam);
+        if (p.sx < -25 || p.sx > this.width + 25 || p.sy < -25 || p.sy > this.height + 25) continue;
+        drawables.push({
+          kind: 'grave',
+          depth: p.depth + 0.08,
+          sx: p.sx,
+          sy: p.sy,
+          scale: p.scale,
+          g,
+          isSelectedDyn,
+        });
+      }
     }
 
-    // 6d. Detailed Living Villagers, Covered Ox-Carts & Sailboats
+    // 6d. Detailed Living Villagers, Covered Ox-Carts & Sailboats (Semantic LOD scales cleanly with zoom!)
     const agents = world.agents;
     const alpha = Math.max(0, Math.min(1, interp));
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       if (!a.alive) continue;
+      // At macro valley zoom, keep boats + select carts visible and skip dense pedestrian clutter
+      const isFollowed = followAgentId === a.id;
+      const isSelDyn = selectedDynastyId !== null && a.dynastyId === selectedDynastyId;
+      if (cam.zoom < 2.35 && a.mode === 'foot' && !isFollowed && !isSelDyn && i % 3 !== 0) continue;
+
       const ax = a.prevX + (a.x - a.prevX) * alpha;
       const ay = a.prevY + (a.y - a.prevY) * alpha;
       const elev = Math.max(t.effectiveSeaLevel, t.sample(t.elevation, ax, ay));
       const p = this.project(ax, ay, elev, cam);
       if (p.sx < -50 || p.sx > this.width + 50 || p.sy < -50 || p.sy > this.height + 50) continue;
 
-      // Screen-space horizontal facing direction
       const vx = a.x - a.prevX;
       const vy = a.y - a.prevY;
       const screenVx = vx * Math.cos(cam.yaw) - vy * Math.sin(cam.yaw);
@@ -308,7 +324,7 @@ export class TerrariumRenderer {
       if (d.kind === 'tree') {
         this._drawTree(ctx, d, winterAmt, autumnAmt, timeSec, lens);
       } else if (d.kind === 'building') {
-        this._drawBuilding(ctx, d, world, cam, selectedDynastyId, selectedBuildingId, timeSec, lens);
+        this._drawBuilding(ctx, d, world, cam, selectedDynastyId, selectedBuildingId, timeSec, lens, focusActive, isNight);
       } else if (d.kind === 'grave') {
         this._drawGrave(ctx, d, world, selectedDynastyId, cam.zoom);
       } else if (d.kind === 'agent') {
@@ -316,17 +332,12 @@ export class TerrariumRenderer {
       }
     }
 
-    // 7. Soft Atmospheric Horizon Mist Veil on upper sky edge (like photo-1.jpg!)
-    if (lens === 'normal' && !isNight && cam.zoom < 3.0) {
-      const mistH = this.height * 0.24;
-      const mistGrad = ctx.createLinearGradient(0, 0, 0, mistH);
-      mistGrad.addColorStop(0, 'rgba(195, 222, 238, 0.42)');
-      mistGrad.addColorStop(1, 'rgba(195, 222, 238, 0)');
-      ctx.fillStyle = mistGrad;
-      ctx.fillRect(0, 0, this.width, mistH);
+    // 7. Living Atmosphere: Drifting Cloud Shadows, Circling Coastal Gulls & Horizon Mist
+    if (lens === 'normal') {
+      this._renderLivingAtmosphere(ctx, world, cam, timeSec, isNight);
     }
 
-    // 8. Highlighted Dynasty Ancestral Pins
+    // 8. Highlighted Dynasty Ancestral Pins & Migration Arc
     if (selectedDynastyId !== null) {
       this._renderSelectedDynastyPins(ctx, world, cam, selectedDynastyId, timeSec);
     }
@@ -336,8 +347,10 @@ export class TerrariumRenderer {
       this._renderMarquee(ctx, marqueeRect);
     }
 
-    // 10. Compass Rose & Zoom Depth Readout
-    this._renderCompass(ctx, cam);
+    // 10. Compass Rose & Zoom Depth Readout (skip duplicate in right half of curtain wipe)
+    if (!clipRect || clipRect.x === 0) {
+      this._renderCompass(ctx, cam);
+    }
 
     ctx.restore();
   }
@@ -774,21 +787,33 @@ export class TerrariumRenderer {
     }
   }
 
-  _drawBuilding(ctx, d, world, cam, selectedDynastyId, selectedBuildingId, timeSec, lens) {
+  _drawBuilding(ctx, d, world, cam, selectedDynastyId, selectedBuildingId, timeSec, lens, focusActive = false, isNight = false) {
     const { b, sx, sy, scale } = d;
     const dyn = b.dynastyId ? world.dynasties.dynasties.get(b.dynastyId) : null;
-    const crest = dyn ? dyn.crestColor : '#c7974d';
+    const crest = dyn ? dyn.crestColor : '#d9a44b';
     const isSelDyn = selectedDynastyId !== null && b.dynastyId === selectedDynastyId;
     const isSelBld = selectedBuildingId !== null && b.id === selectedBuildingId;
+    const isWonder = b.type === 'marketbell' || b.type === 'lighthouse' || b.type === 'abbey';
+    const prog = typeof b.buildProgress === 'number' ? b.buildProgress : 1.0;
 
     const isRuin = b.state !== 'active';
-    const spriteKey = isRuin ? 'ruin' : b.type;
+    const spriteKey = isRuin
+      ? 'ruin'
+      : b.type === 'lighthouse'
+        ? (prog < 0.45 ? 'ruin' : 'citadel')
+        : b.type === 'abbey'
+          ? (prog < 0.45 ? 'ruin' : 'manor')
+          : b.type === 'marketbell'
+            ? 'aqueduct'
+            : b.type;
     const sprite = GAME_SPRITES[spriteKey] || GAME_SPRITES.hut;
 
-    // Rich painterly scale proportional to building class & story height
     const typeMult =
-      b.type === 'citadel' ? 4.4
+      b.type === 'lighthouse' ? 4.65
+      : b.type === 'abbey' ? 4.35
+      : b.type === 'citadel' ? 4.4
       : b.type === 'manor' ? 4.1
+      : b.type === 'marketbell' ? 3.25
       : b.type === 'warehouse' ? 3.55
       : b.type === 'townhouse' ? 3.15 + (b.stories - 1) * 0.38
       : b.type === 'watermill' || b.type === 'workshop' ? 3.35
@@ -797,13 +822,16 @@ export class TerrariumRenderer {
       : 2.95;
 
     const drawSize = Math.max(15, b.radius * scale * typeMult * 0.72);
-    const hitR = Math.max(10, drawSize * 0.42);
+    const hitR = Math.max(10, drawSize * 0.44);
     this.hitTargets.push({ kind: 'building', entity: b, sx, sy: sy - drawSize * 0.3, r: hitR });
 
     ctx.save();
     ctx.translate(sx, sy);
 
-    // Selection halo / Dynasty highlight aura around parcel foundation
+    // Focus Dimming: gently soften unrelated buildings when inspecting a specific Household or Dynasty!
+    const dimOthers = focusActive && !isSelBld && !isSelDyn && !isWonder;
+    if (dimOthers) ctx.globalAlpha = 0.54;
+
     if (isSelBld || isSelDyn || lens === 'dynasty') {
       ctx.strokeStyle = isSelBld ? '#ffd978' : crest;
       ctx.fillStyle = isSelBld ? 'rgba(255, 217, 120, 0.24)' : 'rgba(255, 255, 255, 0.08)';
@@ -814,7 +842,6 @@ export class TerrariumRenderer {
       ctx.stroke();
     }
 
-    // Soft warm ground contact shadow
     if (b.state !== 'sunken') {
       ctx.fillStyle = 'rgba(20, 28, 20, 0.28)';
       ctx.beginPath();
@@ -822,23 +849,146 @@ export class TerrariumRenderer {
       ctx.fill();
     }
 
-    if (sprite) {
+    if (b.type === 'marketbell' && b.state === 'active') {
+      // Bespoke painterly Crossroads Market Bell Pavilion & striped awnings!
+      const s = drawSize * 0.48;
+      // Cobblestone plaza base
+      ctx.fillStyle = '#c9beaa';
+      ctx.strokeStyle = '#7c6e58';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, s * 1.05, s * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Striped market stalls
+      ctx.fillStyle = '#c74c36';
+      ctx.fillRect(-s * 0.82, -s * 0.42, s * 0.45, s * 0.24);
+      ctx.fillStyle = '#f4ead2';
+      ctx.fillRect(-s * 0.68, -s * 0.42, s * 0.15, s * 0.24);
+      ctx.fillStyle = '#3c8596';
+      ctx.fillRect(s * 0.36, -s * 0.38, s * 0.44, s * 0.22);
+      ctx.fillStyle = '#f4ead2';
+      ctx.fillRect(s * 0.52, -s * 0.38, s * 0.14, s * 0.22);
+      // Timber belfry arch
+      ctx.strokeStyle = '#5c3c22';
+      ctx.lineWidth = Math.max(2, s * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.26, 0);
+      ctx.lineTo(-s * 0.26, -s * 0.92);
+      ctx.lineTo(s * 0.26, -s * 0.92);
+      ctx.lineTo(s * 0.26, 0);
+      ctx.stroke();
+      // Terracotta belfry roof
+      ctx.fillStyle = '#c85a32';
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.42, -s * 0.88);
+      ctx.lineTo(0, -s * 1.28);
+      ctx.lineTo(s * 0.42, -s * 0.88);
+      ctx.closePath();
+      ctx.fill();
+      // Gently swaying golden bronze bell
+      const swing = Math.sin(timeSec * 2.8 + b.id) * 0.18;
+      ctx.save();
+      ctx.translate(0, -s * 0.86);
+      ctx.rotate(swing);
+      ctx.fillStyle = '#ecc05a';
+      ctx.strokeStyle = '#754e16';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.14, s * 0.34);
+      ctx.quadraticCurveTo(-s * 0.12, s * 0.04, 0, 0);
+      ctx.quadraticCurveTo(s * 0.12, s * 0.04, s * 0.14, s * 0.34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (sprite) {
       const aspect = sprite.width / sprite.height;
       const drawW = drawSize * (aspect >= 1 ? 1.0 : aspect);
       const drawH = drawSize * (aspect >= 1 ? 1.0 / aspect : 1.0);
-
-      // Deterministic horizontal orientation aligned to curved street angle (keeps lighting coherent!)
       const flip = Math.cos(b.angle + cam.yaw) < 0 ? -1 : 1;
 
       ctx.save();
       if (b.state === 'sunken') {
-        ctx.globalAlpha = 0.68;
+        ctx.globalAlpha *= 0.68;
       } else if (lens !== 'normal' && !isSelDyn && !isSelBld) {
-        ctx.globalAlpha = 0.72;
+        ctx.globalAlpha *= 0.72;
       }
       if (flip < 0) ctx.scale(-1, 1);
-      ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.84, drawW, drawH);
+      // Monuments under construction rise visually as carts deliver stone!
+      if (prog < 1.0) {
+        const visH = Math.max(0.32, prog);
+        ctx.drawImage(
+          sprite,
+          0,
+          sprite.height * (1 - visH),
+          sprite.width,
+          sprite.height * visH,
+          -drawW * 0.5,
+          -drawH * (0.84 * visH),
+          drawW,
+          drawH * visH
+        );
+      } else {
+        ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.84, drawW, drawH);
+      }
       ctx.restore();
+
+      // Wooden scaffolding & brass progress badge while Monument is under construction!
+      if (prog < 1.0 && b.state === 'active') {
+        ctx.strokeStyle = '#9c7244';
+        ctx.lineWidth = Math.max(1.2, drawSize * 0.025);
+        for (const px of [-drawW * 0.32, 0, drawW * 0.32]) {
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, -drawH * 0.72);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(-drawW * 0.35, -drawH * 0.36);
+        ctx.lineTo(drawW * 0.35, -drawH * 0.36);
+        ctx.stroke();
+
+        // Compact gold progress bar
+        const bw = Math.max(36, drawW * 0.62);
+        ctx.fillStyle = 'rgba(28, 20, 14, 0.88)';
+        ctx.fillRect(-bw * 0.5, -drawH * 0.86, bw, 7);
+        ctx.fillStyle = '#f0c45c';
+        ctx.fillRect(-bw * 0.5 + 1, -drawH * 0.86 + 1, (bw - 2) * prog, 5);
+      }
+
+      // Completed Coastal Great Lighthouse: Luminous Glass Lantern & Sweeping Volumetric Beacon!
+      if (b.type === 'lighthouse' && prog >= 1.0 && b.state === 'active') {
+        const topY = -drawH * 0.84;
+        const beamAng = timeSec * 0.75 + b.id;
+        const beamLen = drawSize * (isNight ? 3.2 : 1.75);
+        ctx.save();
+        ctx.translate(0, topY);
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, beamLen);
+        grad.addColorStop(0, isNight ? 'rgba(255, 232, 148, 0.78)' : 'rgba(255, 236, 165, 0.42)');
+        grad.addColorStop(1, 'rgba(255, 232, 148, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, beamLen, beamAng - 0.22, beamAng + 0.22);
+        ctx.closePath();
+        ctx.fill();
+        // Glowing beacon orb
+        ctx.fillStyle = '#fff3b8';
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(3.5, drawSize * 0.085), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Completed Hilltop Abbey: Warm golden sanctuary halo
+      if (b.type === 'abbey' && prog >= 1.0 && b.state === 'active') {
+        ctx.strokeStyle = 'rgba(240, 206, 114, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, drawW * 0.52, drawH * 0.22, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Shimmering water wave ripple lapping across sunken flood ruins
       if (b.state === 'sunken') {
@@ -849,37 +999,51 @@ export class TerrariumRenderer {
         ctx.stroke();
       }
 
-      // Cozy animated curling hearth smoke from active homes/workshops/manors (just like photo-1!)
+      // Warm twilight lantern window glow at dusk/night!
+      if (isNight && b.state === 'active' && lens === 'normal' && drawSize > 18) {
+        const glowR = drawSize * 0.26;
+        const lg = ctx.createRadialGradient(0, -drawH * 0.34, 1, 0, -drawH * 0.34, glowR);
+        lg.addColorStop(0, 'rgba(255, 204, 108, 0.55)');
+        lg.addColorStop(1, 'rgba(255, 180, 76, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(0, -drawH * 0.34, glowR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cozy chimney smoke wisps (Semantic LOD: fade in smoothly at neighborhood zoom >= 2.2!)
       if (
         b.state === 'active' &&
         lens === 'normal' &&
-        drawSize > 22 &&
+        cam.zoom >= 2.1 &&
+        drawSize > 24 &&
         (b.type === 'hut' || b.type === 'farm' || b.type === 'townhouse' || b.type === 'workshop' || b.type === 'lodge' || b.type === 'manor')
       ) {
+        const smokeAlpha = Math.min(1, (cam.zoom - 2.0) / 1.5);
         for (let p = 0; p < 3; p++) {
           const cycle = (timeSec * 0.42 + b.id * 0.37 + p * 0.33) % 1;
           const smX = Math.sin(cycle * 5 + b.id) * (drawSize * 0.08) + cycle * drawSize * 0.12;
           const smY = -drawH * 0.82 - cycle * drawH * 0.48;
           const smR = (2.2 + cycle * 4.5) * (drawSize / 48);
-          ctx.fillStyle = `rgba(246, 248, 250, ${(1 - cycle) * 0.42})`;
+          ctx.fillStyle = `rgba(246, 248, 250, ${(1 - cycle) * 0.4 * smokeAlpha})`;
           ctx.beginPath();
           ctx.arc(smX, smY, Math.max(1.2, smR), 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Crisp heraldic banner crest on house roof when zoomed in or selected
-      if ((cam.zoom >= 2.2 || isSelDyn || isSelBld) && b.dynastyId) {
+      // Heraldic crest pin only on selected dynasty/building (keeps overview uncluttered!)
+      if ((isSelDyn || isSelBld) && b.dynastyId) {
         ctx.fillStyle = crest;
         ctx.strokeStyle = '#fff5e0';
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(0, -drawH * 0.88, Math.max(2.6, Math.min(5.2, cam.zoom * 1.1)), 0, Math.PI * 2);
+        ctx.arc(0, -drawH * 0.88, Math.max(3.2, Math.min(5.5, cam.zoom * 1.1)), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
 
-      // Floating house nameplate strictly on selected household so village roofs stay uncluttered!
+      // Floating house nameplate strictly on selected household
       if (isSelBld && b.state === 'active') {
         const label = b.label;
         ctx.font = '700 11px Georgia, serif';
@@ -965,8 +1129,17 @@ export class TerrariumRenderer {
         ctx.restore();
       }
     } else if (a.mode === 'cart') {
+      // Semantic LOD: at macro overview, show subtle caravan dot; bloom into full covered ox-cart at zoom >= 2.2!
+      if (cam.zoom < 2.2 && !isFollowed && !isSelDyn) {
+        ctx.fillStyle = '#c88c44';
+        ctx.beginPath();
+        ctx.arc(0, -1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
       const sprite = GAME_SPRITES.cart;
-      const sz = Math.max(13, scale * 2.05);
+      const sz = Math.max(13, scale * 2.0);
       this.hitTargets.push({ kind: 'agent', entity: a, sx, sy: sy - sz * 0.3, r: Math.max(10, sz * 0.45) });
 
       ctx.fillStyle = 'rgba(20, 22, 16, 0.28)';
@@ -985,8 +1158,18 @@ export class TerrariumRenderer {
         ctx.restore();
       }
     } else {
+      // Semantic Zoom LOD: at valley overview (< 2.6x), render delicate warm commuter specks so landscape breathes!
+      if (cam.zoom < 2.6 && !isFollowed && !isSelDyn) {
+        ctx.fillStyle = 'rgba(252, 238, 205, 0.72)';
+        ctx.beginPath();
+        ctx.arc(0, -1.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
       const sprite = GAME_SPRITES[villagerSpriteKey(a.vocation)];
-      const h = Math.max(11, Math.min(54, scale * 1.75));
+      const h = Math.max(12, Math.min(54, scale * 1.72));
       const w = sprite ? h * (sprite.width / sprite.height) : h * 0.6;
       this.hitTargets.push({ kind: 'agent', entity: a, sx, sy: sy - h * 0.45, r: Math.max(9, h * 0.52) });
 
@@ -995,11 +1178,13 @@ export class TerrariumRenderer {
       ctx.ellipse(0, 1, Math.max(3, w * 0.42), Math.max(1.8, w * 0.2), 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = isFollowed ? '#ffe078' : crest;
-      ctx.lineWidth = isFollowed ? 2.4 : isSelDyn ? 1.8 : 1.15;
-      ctx.beginPath();
-      ctx.ellipse(0, 1, Math.max(3.6, w * 0.48), Math.max(2.1, w * 0.24), 0, 0, Math.PI * 2);
-      ctx.stroke();
+      if (isFollowed || isSelDyn) {
+        ctx.strokeStyle = isFollowed ? '#ffe078' : crest;
+        ctx.lineWidth = isFollowed ? 2.4 : 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, Math.max(4, w * 0.52), Math.max(2.2, w * 0.26), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       if (sprite) {
         ctx.save();
@@ -1011,7 +1196,6 @@ export class TerrariumRenderer {
         ctx.restore();
       }
 
-      // Clean selective nameplate for followed citizen or selected dynasty at ultra-deep zoom!
       if (isFollowed || (cam.zoom >= 6.4 && isSelDyn)) {
         const tag = `${a.name} · ${a.vocation}`;
         ctx.font = '600 10px system-ui, sans-serif';
@@ -1029,6 +1213,61 @@ export class TerrariumRenderer {
       }
     }
 
+    ctx.restore();
+  }
+
+  /**
+   * Living Atmosphere: slow sun-dappled drifting cloud shadows across hills,
+   * graceful coastal gulls banking over the estuary bay, and soft distant horizon mist.
+   */
+  _renderLivingAtmosphere(ctx, world, cam, timeSec, isNight) {
+    ctx.save();
+    // 1. Drifting translucent cloud shadows across the valley
+    if (!isNight && cam.zoom < 4.5) {
+      for (let c = 0; c < 4; c++) {
+        const cx = ((timeSec * (11 + c * 3) + c * 340) % (this.width + 420)) - 210;
+        const cy = this.height * (0.22 + c * 0.19) + Math.sin(timeSec * 0.2 + c) * 28;
+        const rx = 140 + c * 35;
+        const ry = 55 + c * 14;
+        const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, rx);
+        grad.addColorStop(0, 'rgba(18, 42, 56, 0.085)');
+        grad.addColorStop(1, 'rgba(18, 42, 56, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 2. Graceful white coastal gulls circling over the estuary bay
+    const mouth = world.terrain.riverMouth;
+    const baseP = this.project(mouth.x, mouth.y + 8, 9, cam);
+    if (baseP.sx > -200 && baseP.sx < this.width + 200) {
+      ctx.strokeStyle = isNight ? 'rgba(200, 218, 232, 0.4)' : 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 1.4;
+      for (let g = 0; g < 6; g++) {
+        const ang = timeSec * (0.38 + (g % 3) * 0.09) + g * 1.15;
+        const rad = (48 + g * 18) * Math.min(1.6, cam.zoom * 0.65);
+        const gx = baseP.sx + Math.cos(ang) * rad;
+        const gy = baseP.sy + Math.sin(ang) * rad * 0.45;
+        const wing = 3.2 + Math.sin(timeSec * 6.5 + g * 2) * 1.8;
+        ctx.beginPath();
+        ctx.moveTo(gx - 4.5, gy - wing * 0.6);
+        ctx.quadraticCurveTo(gx - 1.5, gy - wing, gx, gy);
+        ctx.quadraticCurveTo(gx + 1.5, gy - wing, gx + 4.5, gy - wing * 0.6);
+        ctx.stroke();
+      }
+    }
+
+    // 3. Soft sunlit mountain horizon mist
+    if (!isNight && cam.zoom < 3.0) {
+      const mistH = this.height * 0.22;
+      const mistGrad = ctx.createLinearGradient(0, 0, 0, mistH);
+      mistGrad.addColorStop(0, 'rgba(195, 222, 238, 0.42)');
+      mistGrad.addColorStop(1, 'rgba(195, 222, 238, 0)');
+      ctx.fillStyle = mistGrad;
+      ctx.fillRect(0, 0, this.width, mistH);
+    }
     ctx.restore();
   }
 

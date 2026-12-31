@@ -76,29 +76,174 @@ html, body {
   position: relative;
 }
 
-/* Imperial Wood & Brass Top Ledger Bar */
+/* Cinema-First Slim Floating Wood & Brass Top Bar */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 7px 14px;
-  background: linear-gradient(180deg, rgba(46, 33, 22, 0.98) 0%, rgba(28, 20, 14, 0.97) 100%);
-  border-bottom: 2px solid var(--border-brass);
-  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.45);
+  gap: 6px;
+  padding: 5px 10px;
+  background: linear-gradient(180deg, rgba(38, 27, 18, 0.94) 0%, rgba(24, 17, 12, 0.92) 100%);
+  border-bottom: 1.5px solid var(--border-brass);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(10px);
   z-index: 35;
   flex-wrap: wrap;
 }
 
+/* Tactile World-Touch Implements Floating Tray */
+.implements-tray {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 26;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: rgba(34, 24, 16, 0.94);
+  border: 1.5px solid var(--brass-bright);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(10px);
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow-x: auto;
+}
+
+.implements-tray.visible { display: flex; }
+
+.implement-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-brass);
+  background: var(--parchment-inset);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 130ms ease;
+  flex-shrink: 0;
+}
+
+.implement-chip:hover { border-color: var(--brass-bright); background: rgba(82, 58, 36, 0.92); }
+.implement-chip.active { background: var(--brass-soft); border-color: var(--brass-bright); color: #fff8e6; }
+
+/* Human-Scale Clickable Story Vignette Card (Bottom-Left) */
+.vignette-toast {
+  position: absolute;
+  bottom: 58px;
+  left: 14px;
+  z-index: 24;
+  width: min(330px, calc(100% - 28px));
+  background: linear-gradient(180deg, rgba(46, 33, 22, 0.95), rgba(30, 21, 14, 0.96));
+  border: 1.5px solid var(--brass-bright);
+  border-left: 4px solid var(--brass-bright);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  box-shadow: var(--shadow-panel);
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 150ms ease, opacity 180ms ease;
+}
+
+.vignette-toast.visible { display: flex; }
+.vignette-toast:hover { transform: translateY(-2px); }
+
+.vignette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vignette-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--brass-bright);
+}
+
+.vignette-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--parchment-light);
+}
+
+.vignette-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Parallel Universe Draggable Curtain Wipe Divider */
+.curtain-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--brass-bright);
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.65);
+  z-index: 21;
+  display: none;
+  cursor: ew-resize;
+}
+
+.curtain-divider.visible { display: block; }
+
+.curtain-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f5cf7a, #9e6b22);
+  border: 2px solid #fff3d2;
+  color: #2b1a0a;
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  user-select: none;
+}
+
+.curtain-labels {
+  position: absolute;
+  top: 54px;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 16;
+  display: none;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.curtain-labels.visible { display: flex; }
+
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
 }
 
 .brand-emblem {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #f0c974, #a87428);
   border: 2px solid #f7e1a8;
@@ -107,7 +252,7 @@ html, body {
   justify-content: center;
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
   color: #2c1c0c;
   box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.45);
 }
@@ -115,24 +260,25 @@ html, body {
 .brand h1 {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   color: var(--parchment-light);
+  white-space: nowrap;
 }
 
 .ledger-strip {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 4px;
+  flex-wrap: nowrap;
 }
 
 .ledger-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
+  gap: 4px;
+  padding: 3px 7px;
   border-radius: var(--radius-sm);
   background: var(--parchment-inset);
   border: 1px solid var(--border-brass);
